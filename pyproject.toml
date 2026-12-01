@@ -1,0 +1,130 @@
+[project]
+name = "paper_priority"
+version = "1.0.0"
+description = "Xếp ưu tiên đọc bài báo cho Kaggle CO3029 Assignment Data Mining - 261 (luật kết hợp, phân cụm, phân loại, hồi quy)."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "matplotlib==3.11.2",
+    "numpy==2.5.3",
+    "pandas==2.3.3",
+    "pydantic-settings>=2",
+    "scikit-learn==1.9.1",
+    "scipy==1.18.1",
+    "xgboost==3.4.1",
+]
+# Dependency runtime thêm bằng `uv add <pkg>`; tool test/dev bằng `uv add --dev <pkg>`.
+
+[dependency-groups]
+dev = [
+    "ruff>=0.6",
+    "pytest>=8",
+    "import-linter>=2.1",
+    "pre-commit>=3",
+    "pytest-cov>=7.1.0",
+]
+
+[project.scripts]
+paper_priority = "paper_priority.app.main:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/paper_priority"]
+
+# ───────────────────────────── Ruff ─────────────────────────────
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+extend-exclude = ["data", "notebooks/.ipynb_checkpoints"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F",   # pycodestyle + pyflakes
+    "I",             # isort
+    "N",             # naming
+    "UP",            # pyupgrade
+    "B",             # bugbear
+    "SIM",           # simplify
+    "C90",           # complexity
+    "PL",            # pylint subset
+    "RUF",
+    "T20",           # no print() in src
+    "ARG",           # unused arguments
+    "PTH",           # pathlib over os.path
+    "ERA",           # no commented-out code
+    "TID",           # banned relative imports beyond parent
+]
+ignore = [
+    "PLR2004",                       # magic numbers
+    "RUF001", "RUF002", "RUF003",    # cho phép chữ tiếng Việt
+    "E501",                          # độ dài dòng do ruff format lo
+    "PLC0415",                       # import trong hàm (import lười thư viện nặng); import-linter vẫn kiểm tra cạnh
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 6
+max-branches = 12
+max-statements = 50
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "parents"   # cho phép `from .x import`, cấm `from ..x import`
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["PLR2004", "ARG", "T20"]
+"scripts/**" = ["T20"]
+"notebooks/**" = ["T20", "E402", "ERA"]
+
+# ───────────────────────────── Pytest ─────────────────────────────
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q --import-mode=importlib"
+
+[tool.coverage.run]
+source = ["paper_priority"]
+
+[tool.coverage.report]
+precision = 2
+
+# ───────────────────────── Import Linter ─────────────────────────
+# Chạy: `lint-imports`. Đây là "luật kiến trúc" được máy kiểm tra.
+[tool.importlinter]
+root_package = "paper_priority"
+
+[[tool.importlinter.contracts]]
+name = "Tầng: app -> modules -> shared (không bao giờ ngược lại)"
+type = "layers"
+layers = ["paper_priority.app", "paper_priority.modules", "paper_priority.shared"]
+broken_contract_guidance = """
+shared/ không được import modules/ hay app/. modules/ không được import app/.
+Nếu shared cần thứ gì của một module, thứ đó thuộc về module, hoặc truyền vào qua tham số.
+"""
+
+[[tool.importlinter.contracts]]
+name = "Đồ thị phụ thuộc giữa các module (DAG khai báo rõ)"
+type = "layers"
+containers = ["paper_priority.modules"]
+exhaustive = true
+# Trên cao được import dưới thấp. "a | b" = cùng tầng, độc lập với nhau.
+# Thêm module mới -> PHẢI khai báo ở đây (exhaustive) và ghi ADR nếu tạo phụ thuộc mới.
+layers = [
+    "training",
+    "reporting | modeling | featurize | preprocessing",
+    "evaluation | datasets",
+]
+broken_contract_guidance = """
+Module chỉ được phụ thuộc module nằm ở tầng THẤP hơn trong danh sách trên.
+Muốn thêm phụ thuộc mới: sửa danh sách + viết ADR trong Obsidian (Decisions/).
+"""
+
+# ───────────────────────── check_structure ─────────────────────────
+# Baseline nợ cũ (mỗi mục có dòng Tồn đọng `simplify` trong MOC).
+[tool.check_structure]
+ignore = []

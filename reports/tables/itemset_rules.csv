@@ -1,0 +1,46 @@
+itemset,size,count,support,conf_worthwhile,lift_worthwhile,conf_high_4_5,lift_high_4_5,conf_do_not_read,lift_do_not_read,improvement,rule_group
+answer & doi_10.24963,2,13,0.0052,1.0,1.5676,1.0,3.903,0.0,0.0,0.2074,top_high_priority_4_5
+answer set & doi_10.24963,2,12,0.0048,1.0,1.5676,1.0,3.903,0.0,0.0,0.2097,top_high_priority_4_5
+set programming & venue_kr,2,14,0.0056,1.0,1.5676,0.9286,3.6242,0.0,0.0,0.0971,top_high_priority_4_5
+programming & set & venue_kr,3,14,0.0056,1.0,1.5676,0.9286,3.6242,0.0,0.0,0.0714,top_high_priority_4_5
+answer & venue_lpnmr,2,26,0.0104,0.9615,1.5073,0.9231,3.6027,0.0385,0.1062,0.1305,top_high_priority_4_5
+set & doi_10.24963,2,13,0.0052,0.9231,1.447,0.9231,3.6027,0.0769,0.2125,0.1637,top_high_priority_4_5
+set programming & venue_lpnmr,2,13,0.0052,0.9231,1.447,0.9231,3.6027,0.0769,0.2125,0.0916,top_high_priority_4_5
+answer & doi_10.1007,2,12,0.0048,1.0,1.5676,0.9167,3.5777,0.0,0.0,0.1241,top_high_priority_4_5
+neural & doi_10.1007,2,12,0.0048,1.0,1.5676,0.9167,3.5777,0.0,0.0,0.1042,top_high_priority_4_5
+neural networks & doi_s2,2,12,0.0048,1.0,1.5676,0.9167,3.5777,0.0,0.0,0.0833,top_high_priority_4_5
+answer & venue_kr,2,22,0.0088,1.0,1.5676,0.9091,3.5482,0.0,0.0,0.1165,top_high_priority_4_5
+answer & sets,2,11,0.0044,1.0,1.5676,0.9091,3.5482,0.0,0.0,0.1165,top_high_priority_4_5
+deep & doi_s2,2,11,0.0044,0.9091,1.4251,0.9091,3.5482,0.0909,0.2511,0.0519,top_high_priority_4_5
+answer set & venue_kr,2,20,0.008,1.0,1.5676,0.9,3.5127,0.0,0.0,0.1097,top_high_priority_4_5
+answer set & venue_lpnmr,2,20,0.008,0.95,1.4892,0.9,3.5127,0.05,0.1381,0.1097,top_high_priority_4_5
+set & doi_10.4204,2,39,0.0156,1.0,1.5676,0.8462,3.3025,0.0,0.0,0.0602,top_worthwhile_2_5
+probabilistic & venue_kr,2,27,0.0108,1.0,1.5676,0.7778,3.0356,0.0,0.0,0.0909,top_worthwhile_2_5
+logic & probabilistic,2,22,0.0088,1.0,1.5676,0.6364,2.4837,0.0,0.0,0.0909,top_worthwhile_2_5
+programming & venue_kr,2,21,0.0084,1.0,1.5676,0.8571,3.3454,0.0,0.0,0.2054,top_worthwhile_2_5
+probabilistic & programming,2,19,0.0076,1.0,1.5676,0.7895,3.0813,0.0,0.0,0.0909,top_worthwhile_2_5
+based & venue_lpnmr,2,17,0.0068,1.0,1.5676,0.6471,2.5255,0.0,0.0,0.181,top_worthwhile_2_5
+programs & set,2,17,0.0068,1.0,1.5676,0.8235,3.2142,0.0,0.0,0.0602,top_worthwhile_2_5
+learning & logic,2,15,0.006,1.0,1.5676,0.6667,2.602,0.0,0.0,0.1636,top_worthwhile_2_5
+learning & programming,2,14,0.0056,1.0,1.5676,0.8571,3.3454,0.0,0.0,0.1636,top_worthwhile_2_5
+network & venue_cav,2,14,0.0056,1.0,1.5676,0.6429,2.5091,0.0,0.0,0.1,top_worthwhile_2_5
+directed & goal,2,13,0.0052,1.0,1.5676,0.7692,3.0023,0.0,0.0,0.0625,top_worthwhile_2_5
+directed & venue_iclp,2,13,0.0052,1.0,1.5676,0.7692,3.0023,0.0,0.0,0.087,top_worthwhile_2_5
+framework & reasoning,2,13,0.0052,1.0,1.5676,0.5385,2.1016,0.0,0.0,0.2203,top_worthwhile_2_5
+goal & venue_iclp,2,13,0.0052,1.0,1.5676,0.7692,3.0023,0.0,0.0,0.0625,top_worthwhile_2_5
+programming & doi_10.24963,2,13,0.0052,1.0,1.5676,0.8462,3.3025,0.0,0.0,0.2054,top_worthwhile_2_5
+computer & venue_cav,2,18,0.0072,0.0,0.0,0.0,0.0,1.0,2.7619,0.0667,top_do_not_read_1
+computer & verification,2,17,0.0068,0.0,0.0,0.0,0.0,1.0,2.7619,0.0667,top_do_not_read_1
+logic & science,2,11,0.0044,0.0,0.0,0.0,0.0,1.0,2.7619,0.1538,top_do_not_read_1
+computer science & logic,2,10,0.004,0.0,0.0,0.0,0.0,1.0,2.7619,0.0909,top_do_not_read_1
+principles & venue_kr,2,10,0.004,0.0,0.0,0.0,0.0,1.0,2.7619,0.1667,top_do_not_read_1
+computer & logic & venue_lics,3,10,0.004,0.0,0.0,0.0,0.0,1.0,2.7619,0.0667,top_do_not_read_1
+science & venue_lics,2,11,0.0044,0.0909,0.1425,0.0909,0.3548,0.9091,2.5108,0.0629,top_do_not_read_1
+ltl & venue_cav,2,12,0.0048,0.1667,0.2613,0.0,0.0,0.8333,2.3016,0.119,top_do_not_read_1
+representation reasoning & venue_kr,2,11,0.0044,0.1818,0.285,0.0909,0.3548,0.8182,2.2597,0.0682,top_do_not_read_1
+knowledge representation & reasoning & venue_kr,3,11,0.0044,0.1818,0.285,0.0909,0.3548,0.8182,2.2597,0.0682,top_do_not_read_1
+reasoning & representation & venue_kr,3,11,0.0044,0.1818,0.285,0.0909,0.3548,0.8182,2.2597,0.0682,top_do_not_read_1
+checker & model,2,13,0.0052,0.2308,0.3617,0.0769,0.3002,0.7692,2.1245,0.0549,top_do_not_read_1
+problem & venue_lics,2,16,0.0064,0.25,0.3919,0.0625,0.2439,0.75,2.0714,0.0948,top_do_not_read_1
+knowledge representation & reasoning,2,12,0.0048,0.25,0.3919,0.1667,0.6505,0.75,2.0714,0.1389,top_do_not_read_1
+reasoning & representation,2,12,0.0048,0.25,0.3919,0.1667,0.6505,0.75,2.0714,0.2885,top_do_not_read_1

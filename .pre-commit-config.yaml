@@ -1,0 +1,37 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+        # ngoại lệ có ADR-0002 (cache MiniLM/BGE-small), ADR-0004 (encoder bổ sung, dữ liệu ngoài), ADR-0005 (Qwen3-4B)
+        exclude: ^artifacts/(title_embeddings_cache|title_emb_e5_large_t|title_emb_qwen3e_4b_t|external/(s2_specter2|abstract_bge_small|tldr_bge_small))\.npz$
+      - id: detect-private-key
+      - id: end-of-file-fixer
+        exclude: ^reports/  # bảng/hình/submission do pipeline sinh — giữ nguyên từng byte
+      - id: trailing-whitespace
+        exclude: ^reports/
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types: [python]
+      - id: lint-imports
+        name: import-linter (luật kiến trúc)
+        entry: uv run lint-imports
+        language: system
+        pass_filenames: false
+        types: [python]
+      - id: check-structure
+        name: check_structure (luật cấu trúc)
+        entry: uv run python scripts/check_structure.py
+        language: system
+        pass_filenames: false
+        types: [python]

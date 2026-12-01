@@ -1,0 +1,13 @@
+cluster_id,total_papers,train_papers,test_papers,mean_label,worthwhile_rate,high_priority_rate,top_terms
+3,163,142,21,3.9859,0.9507,0.7606,"answer, set, answer set, set programming, programming, set programs, using answer, programs"
+10,118,96,22,3.1354,0.8021,0.4792,"learning, machine, machine learning, reinforcement learning, reinforcement, deep, deep learning, prover"
+2,239,204,35,3.0686,0.8676,0.4069,"logic, logic programming, programming, logic programs, programs, probabilistic logic, temporal, probabilistic"
+1,335,279,56,2.638,0.7204,0.276,"based, reasoning, framework, approach, argumentation, asp, asp based, based argumentation"
+7,684,572,112,2.5857,0.6643,0.2885,"semantics, argumentation, asp, abstract, theory, probabilistic, knowledge, type"
+5,181,124,57,2.2016,0.5806,0.1774,"verification, automated, neural, formal, network, networks, neural networks, smart"
+8,147,119,28,2.1513,0.5966,0.1681,"synthesis, program, guided, ltl, reactive, specifications, boolean, functional"
+0,258,214,44,2.0841,0.5748,0.1636,"model, checking, systems, model checking, belief, revision, checker, model checker"
+4,202,150,52,2.0133,0.5733,0.1333,"analysis, data, reachability, efficient, structures, simulation, verified, quantum"
+11,122,96,26,1.9896,0.6146,0.0938,"order, order logic, higher, logic, higher order, second order, second, partial order"
+6,535,408,127,1.9559,0.5074,0.1275,"games, automata, calculus, logics, complexity, finite, regular, linear"
+9,106,90,16,1.1,0.0333,0.0222,"conference, international, proceedings, international conference, july, computer, cav, aided"

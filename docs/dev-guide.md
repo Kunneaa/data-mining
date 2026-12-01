@@ -1,0 +1,61 @@
+# data-mining — luật phát triển đầy đủ
+
+Luật riêng của repo, đọc trước khi sửa code (tóm tắt ở `CLAUDE.md`; luật chung: vault `10-Standards/`, `Project Lifecycle.md`).
+Code graph: `~/.cache/devgraph/data-mining/graphify-out/graph.json` — `graphify query "<câu hỏi>" --graph <graph>` tìm code có sẵn, `graphify affected "<file|symbol>" --graph <graph>` trước khi sửa, `graphify extract . --code-only --out ~/.cache/devgraph/data-mining` sau khi đổi code.
+
+## Cấu trúc
+```
+src/paper_priority/app/        # điểm vào, lắp ráp
+src/paper_priority/modules/    # nghiệp vụ — DAG trong pyproject.toml [tool.importlinter]
+src/paper_priority/shared/     # hạ tầng không nghiệp vụ
+tests/<module>/                # phản chiếu modules/
+configs/                       # cấu hình chạy có tên (*.env), mỗi file nộp một file
+```
+- `datasets` — đọc dữ liệu thô, dựng lại Test.csv lỗi quote; `TARGET_MIN_ID = 713` là ranh giới pool mục tiêu
+- `preprocessing` — làm sạch metadata, bảng full train + test
+- `featurize` — TF-IDF/SVD/cụm, embedding đọc từ cache trong `artifacts/`, 39 + 7 đặc trưng theo fold, đặc trưng tĩnh; Apriori 1–3 item và cụm chủ đề cho bảng mô tả
+- `modeling` — khối Level-1: LogisticRegression thứ bậc + Ridge
+- `evaluation` — metric cuộc thi, mô phỏng split 298, chọn ngưỡng, nested CV, t-test hiệu chỉnh
+- `reporting` — bảng luật kết hợp, hồ sơ cụm, 5 hình báo cáo
+- `training` — CV lặp 3×5, stacking, khối embedding bổ sung, khối encoder fine-tune trong fold (opt-in, chỉ đọc cache), hiệu chỉnh ngưỡng, ablation theo nhóm, ghi submission
+
+## Lệnh
+```bash
+uv sync                                   # Python 3.14, version ghim trong uv.lock
+uv run paper_priority                     # pipeline mặc định (v4) từ gốc repo, khoảng 2 phút
+PAPER_PRIORITY_REPORTS_DIR=$(mktemp -d) uv run --env-file configs/<tên>.env paper_priority   # file nộp khác
+uv run pytest                             # test (gate: --cov --cov-fail-under=98)
+uv run ruff check . && uv run ruff format --check .
+uv run lint-imports                       # luật kiến trúc
+uv run python scripts/check_structure.py  # luật cấu trúc (đọc .devvault.toml)
+GOLDEN_RAW=$HOME/Backups/data-mining/golden-raw bash tests/golden/run_goldens.sh . "${TMPDIR:-/tmp}/data-mining-golden" check   # golden 7 cấu hình nộp (~20 phút), KHOP/LECH
+uvx --with six kaggle competitions submissions assignment-data-mining-261   # bài đã nộp + điểm Public
+uvx --with six kaggle competitions submit assignment-data-mining-261 -f <file.csv> -m "<mô tả>" --wait   # nộp, chờ điểm
+```
+**Gate** = danh sách `gate` trong `.devvault.toml` (ruff check + format, `lint-imports`, `check_structure.py`, pytest có coverage ≥ 98%), phải xanh trước khi commit; CI chạy đúng danh sách đó. Không thêm `noqa`/per-file-ignores mới để qua kiểm tra (R-54). Lệnh cho bảng báo cáo, phân tích đánh giá, pseudo-test và dựng cache: README §5–6.
+
+## Luật riêng của dự án
+- `data/raw/` chỉ đọc (DS-01). Output: `artifacts/submission.csv`, `reports/tables/`, `reports/figures/`.
+- `reports/submissions/` lưu NGUYÊN file đã nộp Kaggle (Rules §5): không ghi đè, không định dạng lại.
+- **Mô hình đóng băng từ 2026-11-24**: không thí nghiệm train mới trừ khi người dùng yêu cầu. Không đổi hành vi mặc định hay của cấu hình trong `configs/`: golden của mọi cấu hình (`tests/golden/`, cấu hình ở README §5) phải khớp; thay đổi ảnh hưởng dự đoán phải là công tắc opt-in.
+- Đổi gì ảnh hưởng dự đoán → đo bằng 3×5 CV trên `id >= 713` + mô phỏng split 298, so theo fold bằng t-test hiệu chỉnh (`PAPER_PRIORITY_ANALYSIS`, `scripts/compare_runs.py`); thay đổi chỉ chạm hàng test → `scripts/pseudo_test.py`. Ghi số vào REPORT.
+- Chống overfit pool (pool `id >= 713` đã qua nhiều cấu hình; quy tắc từ 2026-11-25, vault ADR-0009):
+  - Ghi quy tắc nhận + **một** ứng viên vào Log vault **trước** khi chạy; không thêm cấu hình sau khi thấy số; số từng fold hay venue của ứng viên trượt không dùng để thiết kế ứng viên sau.
+  - Nhận khi ở cả 3 seed 42/43/44: ΔAUC(y>1) ≥ +0.010 hoặc ΔPriv-298 ≥ +0.005, **và** p hiệu chỉnh < 0.05 / N, N = số cấu hình đã đo trên pool tính cả ứng viên (`scripts/compare_runs.py --tested N`).
+  - Vào bộ final chỉ khi hiệu AUC trên nhóm phụ 713 bài `id < 713` là dương (`scripts/early_rows_check.py`, README §6); ghi sd và hiệu theo venue vào REPORT. Không còn bước xác nhận trên seed mới: seed mới chỉ chia lại cùng các bài của pool (đã dùng 42–50).
+  - CV lịch sử dùng chung ma trận đặc trưng Level-2 giữa các fold. Vượt sàng lọc ADR cần thêm xác nhận trên tập giữ ngoài trước khi vào bộ final. Nhóm 713 bài sớm là phép kiểm bổ trợ.
+  - Chốt bộ final **trước** khi xem điểm Public của file mới.
+  - Kết quả của F2, F3, P và V1–V4 ở REPORT §5.2.1 và các note Experiment. Các nhánh thử nghiệm đã bỏ khi gộp lịch sử ngày 28/11.
+- Không tinh chỉnh hay chọn cấu hình theo Public LB (Rules §7). Cấm dò nhãn ẩn và gán nhãn tay cho test.
+- Kaggle: 3 lượt nộp mỗi ngày (reset 07:00 GMT+7), CLI đăng nhập một lần bằng `uvx --with six kaggle auth login`. Chỉ nộp bản cải thiện đã qua quy tắc nhận bằng CV — không nộp để dò leaderboard, không nộp lại file đã có điểm. Nộp xong: chép nguyên file vào `reports/submissions/`, ghi ID + điểm Public vào README §5 và REPORT.
+- Dữ liệu ngoài và model pretrained phải trích dẫn trong REPORT; việc dùng metadata test không giám sát phải được công bố (Rules §7).
+- Cache trong `artifacts/` là tham chiếu để tái lập từng byte: không dựng lại đè lên file đã commit.
+
+## Trước khi viết code
+1. Code mới thuộc module nào? Không rõ → hỏi. Không tạo thư mục cấp cao mới.
+2. Đi bậc thang tối giản (R-33): có cần không → codebase đã có chưa (`graphify query`, grep) → thư viện chuẩn → dependency đã cài → mới viết bản ngắn nhất. Không trừu tượng hoá sớm (R-34).
+3. Cần import module khác? Chỉ qua public API (`from paper_priority.modules.x import ...`) và cạnh đó phải có trong DAG; cạnh mới → sửa contract + ADR.
+4. Chỉ sửa đúng phạm vi yêu cầu; việc khác thấy được → ghi vào mục Tồn đọng của MOC.
+
+## Sau khi viết code
+- Chạy Gate + golden (`[golden] run` trong `.devvault.toml`; đổi golden có chủ đích → cập nhật mốc `tests/golden/golden.ref.*.txt` và ghi Log). Coverage không dưới `coverage_floor`. Public API module đổi → cập nhật note `data-mining.<module>` trong vault.

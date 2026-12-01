@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.import_linter_cache/
+dist/
+build/
+
+# Bí mật
+.env
+*.pem
+*.key
+
+# Dữ liệu & sản phẩm
+data/*
+!data/.gitkeep
+artifacts/*
+!artifacts/title_embeddings_cache.npz
+# ADR-0004: cache encoder bổ sung + dữ liệu ngoài dẫn xuất (không commit JSONL thô có abstract)
+!artifacts/title_emb_e5_large_t.npz
+# ADR-0005: cache Qwen3-Embedding-4B của bài final T2 (configs/e5-qwen4b-tuned.env)
+!artifacts/title_emb_qwen3e_4b_t.npz
+# ADR-0008: cache dự đoán của encoder fine-tune trong fold, seed 42 (configs/e5-bgeft.env)
+!artifacts/title_ft_bge_small_ft_s42.npz
+!artifacts/external/
+artifacts/external/*
+!artifacts/external/s2_specter2.npz
+!artifacts/external/abstract_bge_small.npz
+!artifacts/external/tldr_bge_small.npz
+!artifacts/external/external_metadata.csv
+models/*.pt
+models/*.pkl
+reports/**/*.html
+
+# Notebook
+.ipynb_checkpoints/
+
+# Graph (để ngoài repo, phòng khi chạy nhầm trong repo)
+graphify-out/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/settings.json
+
+# coverage (pytest-cov, gate)
+.coverage
+.coverage.*

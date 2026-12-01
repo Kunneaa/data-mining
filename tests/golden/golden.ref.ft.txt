@@ -1,0 +1,14 @@
+layout=new
+submission           320979c8f5ad64d2410102ebf994d9b13d30debac4526d17fc271eb3bc02b8ff
+validation_summary   3fb0ad779c3f9879c9c8e51b29c0edf9c74b99de1487e5fbaf67109c64b0dac0
+association_rules    e5fbc09d310b1098cd53f41748c2f26172841f99e3d28ba17a5792a9cd890886
+cluster_profiles     28381326a484e1c14ba0668d494efa3028874a2de8c6a77ceb7e4520b3fafbb1
+error_analysis       1aaeab9515d86e4a31b94318db464a8f4ae7365e136af70e9538076910c3a66f
+fig1                 8518d1db5045dac5c2b2b663fe382a24abebc24cffa65c9a7471f8f785a237d1
+fig2                 869a822718530dd650d9488f047826025ceeadc0c6dc69b19de1a0c7451f94ee
+fig3                 2725152d6b61e0f4102b1382461f3a86c2cd20f78bae4c8d1503e8ab7923d2f1
+fig4                 582626b3a986985da072020bc970f9bf77693926856628215325fdb7716be71a
+nested_cv            0.6108 (Q=0.5110, R=0.7590)
+config               beta=0.0, keep_ratio=0.58
+full_val             0.6130 (Q=0.5054, R=0.7788) | 0.6287 ± 0.0203
+recommended          346 / 596

@@ -1,0 +1,13 @@
+cluster_id,total_papers,train_papers,test_papers,mean_label,worthwhile_rate,high_priority_rate,top_terms
+3,119,102,17,4.1863,0.9804,0.8039,"answer set, set, answer, set programming, answer set programming, programming, set programming iclp, iclp"
+8,126,100,26,2.96,0.79,0.4,"lpnmr, lpnmr s2, lpnmr 10, lpnmr 10 1007, s2, asp, 1007, 10 1007"
+4,147,146,1,2.7534,0.7055,0.3219,"iclp 10 4204, 4204, 10 4204, iclp 10, iclp, 10, logic, asp"
+11,369,317,52,2.7508,0.7476,0.347,"24963, kr 10 24963, 10 24963, kr 10, kr, 10, reasoning, planning"
+10,236,234,2,2.7308,0.688,0.3675,"iclp s2, iclp, s2, logic, logic programming, programming, asp, logic programming iclp"
+7,81,69,12,2.6667,0.7681,0.2609,"argumentation, kr, abstract argumentation, kr 10, kr 10 24963, 24963, 10 24963, abstract"
+0,324,249,75,2.6024,0.6867,0.2851,"kr s2, kr, s2, knowledge, based, reasoning, belief, logic"
+2,609,465,144,2.1591,0.5591,0.1849,"cav s2, cav, s2, lics s2, lics, verification, synthesis, analysis"
+6,74,64,10,2.125,0.625,0.1094,"checking, model, model checking, cav, cav s2, model checker, checker, s2"
+9,348,250,98,2.028,0.52,0.148,"cav 10 1007, 10 1007, 1007, cav 10, cav, 10, verification, synthesis"
+1,353,272,81,2.0147,0.5368,0.1397,"1109, 10 1109, lics 10 1109, lics 10, lics, 10, cav 10 1109, logic"
+5,304,226,78,1.8142,0.4912,0.0752,"1145, 10 1145, lics 10 1145, lics 10, lics, 10, logic, order"

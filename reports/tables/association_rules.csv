@@ -1,0 +1,111 @@
+itemset,size,count,support,conf_worthwhile,lift_worthwhile,conf_high_4_5,lift_high_4_5,conf_do_not_read,lift_do_not_read,rule_group
+answer & doi_10.24963,2,13,0.0052,1.0,1.5676,1.0,3.903,0.0,0.0,top_high_priority_4_5
+answer set & doi_10.24963,2,12,0.0048,1.0,1.5676,1.0,3.903,0.0,0.0,top_high_priority_4_5
+set programming & venue_kr,2,14,0.0056,1.0,1.5676,0.9286,3.6242,0.0,0.0,top_high_priority_4_5
+answer & venue_lpnmr,2,26,0.0104,0.9615,1.5073,0.9231,3.6027,0.0385,0.1062,top_high_priority_4_5
+set & doi_10.24963,2,13,0.0052,0.9231,1.447,0.9231,3.6027,0.0769,0.2125,top_high_priority_4_5
+set programming & venue_lpnmr,2,13,0.0052,0.9231,1.447,0.9231,3.6027,0.0769,0.2125,top_high_priority_4_5
+answer & doi_10.1007,2,12,0.0048,1.0,1.5676,0.9167,3.5777,0.0,0.0,top_high_priority_4_5
+neural & doi_10.1007,2,12,0.0048,1.0,1.5676,0.9167,3.5777,0.0,0.0,top_high_priority_4_5
+neural networks & doi_s2,2,12,0.0048,1.0,1.5676,0.9167,3.5777,0.0,0.0,top_high_priority_4_5
+answer & venue_kr,2,22,0.0088,1.0,1.5676,0.9091,3.5482,0.0,0.0,top_high_priority_4_5
+answer & sets,2,11,0.0044,1.0,1.5676,0.9091,3.5482,0.0,0.0,top_high_priority_4_5
+deep & doi_s2,2,11,0.0044,0.9091,1.4251,0.9091,3.5482,0.0909,0.2511,top_high_priority_4_5
+answer set & venue_kr,2,20,0.008,1.0,1.5676,0.9,3.5127,0.0,0.0,top_high_priority_4_5
+answer set & venue_lpnmr,2,20,0.008,0.95,1.4892,0.9,3.5127,0.05,0.1381,top_high_priority_4_5
+set & venue_lpnmr,2,20,0.008,0.95,1.4892,0.9,3.5127,0.05,0.1381,top_high_priority_4_5
+answer set & doi_10.1007,2,10,0.004,1.0,1.5676,0.9,3.5127,0.0,0.0,top_high_priority_4_5
+neural network & venue_cav,2,10,0.004,1.0,1.5676,0.9,3.5127,0.0,0.0,top_high_priority_4_5
+neural & doi_s2,2,19,0.0076,1.0,1.5676,0.8947,3.4921,0.0,0.0,top_high_priority_4_5
+neural & venue_cav,2,28,0.0112,0.9643,1.5116,0.8929,3.4848,0.0357,0.0986,top_high_priority_4_5
+neural networks & venue_cav,2,18,0.0072,0.9444,1.4805,0.8889,3.4693,0.0556,0.1534,top_high_priority_4_5
+deep,1,21,0.0084,0.9524,1.4929,0.8571,3.3454,0.0476,0.1315,top_high_priority_4_5
+explainable,1,21,0.0084,0.9048,1.4183,0.8571,3.3454,0.0952,0.263,top_high_priority_4_5
+programming & venue_kr,2,21,0.0084,1.0,1.5676,0.8571,3.3454,0.0,0.0,top_high_priority_4_5
+set programs,1,14,0.0056,1.0,1.5676,0.8571,3.3454,0.0,0.0,top_high_priority_4_5
+answer & set programs,2,14,0.0056,1.0,1.5676,0.8571,3.3454,0.0,0.0,top_high_priority_4_5
+answer set & set programs,2,14,0.0056,1.0,1.5676,0.8571,3.3454,0.0,0.0,top_high_priority_4_5
+deep & venue_cav,2,14,0.0056,0.9286,1.4556,0.8571,3.3454,0.0714,0.1973,top_high_priority_4_5
+learning & programming,2,14,0.0056,1.0,1.5676,0.8571,3.3454,0.0,0.0,top_high_priority_4_5
+programs & set programs,2,14,0.0056,1.0,1.5676,0.8571,3.3454,0.0,0.0,top_high_priority_4_5
+set & set programs,2,14,0.0056,1.0,1.5676,0.8571,3.3454,0.0,0.0,top_high_priority_4_5
+answer & doi_10.4204,2,39,0.0156,1.0,1.5676,0.8462,3.3025,0.0,0.0,top_high_priority_4_5
+answer set & doi_10.4204,2,39,0.0156,1.0,1.5676,0.8462,3.3025,0.0,0.0,top_high_priority_4_5
+set & doi_10.4204,2,39,0.0156,1.0,1.5676,0.8462,3.3025,0.0,0.0,top_high_priority_4_5
+programming & doi_10.24963,2,13,0.0052,1.0,1.5676,0.8462,3.3025,0.0,0.0,top_high_priority_4_5
+set programming & doi_10.4204,2,31,0.0124,1.0,1.5676,0.8387,3.2735,0.0,0.0,top_high_priority_4_5
+neural networks,1,30,0.012,0.9667,1.5153,0.8333,3.2525,0.0333,0.0921,top_high_priority_4_5
+networks & neural,2,30,0.012,0.9667,1.5153,0.8333,3.2525,0.0333,0.0921,top_high_priority_4_5
+networks & neural networks,2,30,0.012,0.9667,1.5153,0.8333,3.2525,0.0333,0.0921,top_high_priority_4_5
+neural & neural networks,2,30,0.012,0.9667,1.5153,0.8333,3.2525,0.0333,0.0921,top_high_priority_4_5
+set programming,1,89,0.0357,0.9663,1.5147,0.8315,3.2452,0.0337,0.0931,top_high_priority_4_5
+asp & doi_s2,2,45,0.018,1.0,1.5676,0.7333,2.8622,0.0,0.0,top_worthwhile_2_5
+answer & doi_10.4204,2,39,0.0156,1.0,1.5676,0.8462,3.3025,0.0,0.0,top_worthwhile_2_5
+answer set & doi_10.4204,2,39,0.0156,1.0,1.5676,0.8462,3.3025,0.0,0.0,top_worthwhile_2_5
+set & doi_10.4204,2,39,0.0156,1.0,1.5676,0.8462,3.3025,0.0,0.0,top_worthwhile_2_5
+set programming & doi_10.4204,2,31,0.0124,1.0,1.5676,0.8387,3.2735,0.0,0.0,top_worthwhile_2_5
+probabilistic & venue_kr,2,27,0.0108,1.0,1.5676,0.7778,3.0356,0.0,0.0,top_worthwhile_2_5
+answer & venue_kr,2,22,0.0088,1.0,1.5676,0.9091,3.5482,0.0,0.0,top_worthwhile_2_5
+asp & based,2,22,0.0088,1.0,1.5676,0.6818,2.6611,0.0,0.0,top_worthwhile_2_5
+logic & probabilistic,2,22,0.0088,1.0,1.5676,0.6364,2.4837,0.0,0.0,top_worthwhile_2_5
+asp & venue_lpnmr,2,21,0.0084,1.0,1.5676,0.7143,2.7878,0.0,0.0,top_worthwhile_2_5
+programming & venue_kr,2,21,0.0084,1.0,1.5676,0.8571,3.3454,0.0,0.0,top_worthwhile_2_5
+answer set & venue_kr,2,20,0.008,1.0,1.5676,0.9,3.5127,0.0,0.0,top_worthwhile_2_5
+probabilistic logic,1,19,0.0076,1.0,1.5676,0.5789,2.2596,0.0,0.0,top_worthwhile_2_5
+logic & probabilistic logic,2,19,0.0076,1.0,1.5676,0.5789,2.2596,0.0,0.0,top_worthwhile_2_5
+neural & doi_s2,2,19,0.0076,1.0,1.5676,0.8947,3.4921,0.0,0.0,top_worthwhile_2_5
+probabilistic & probabilistic logic,2,19,0.0076,1.0,1.5676,0.5789,2.2596,0.0,0.0,top_worthwhile_2_5
+probabilistic & programming,2,19,0.0076,1.0,1.5676,0.7895,3.0813,0.0,0.0,top_worthwhile_2_5
+answer & programs,2,17,0.0068,1.0,1.5676,0.8235,3.2142,0.0,0.0,top_worthwhile_2_5
+answer set & programs,2,17,0.0068,1.0,1.5676,0.8235,3.2142,0.0,0.0,top_worthwhile_2_5
+based & venue_lpnmr,2,17,0.0068,1.0,1.5676,0.6471,2.5255,0.0,0.0,top_worthwhile_2_5
+programs & set,2,17,0.0068,1.0,1.5676,0.8235,3.2142,0.0,0.0,top_worthwhile_2_5
+probabilistic logic & venue_iclp,2,16,0.0064,1.0,1.5676,0.5,1.9515,0.0,0.0,top_worthwhile_2_5
+asp based,1,15,0.006,1.0,1.5676,0.6667,2.602,0.0,0.0,top_worthwhile_2_5
+asp & asp based,2,15,0.006,1.0,1.5676,0.6667,2.602,0.0,0.0,top_worthwhile_2_5
+asp based & based,2,15,0.006,1.0,1.5676,0.6667,2.602,0.0,0.0,top_worthwhile_2_5
+learning & logic,2,15,0.006,1.0,1.5676,0.6667,2.602,0.0,0.0,top_worthwhile_2_5
+set programs,1,14,0.0056,1.0,1.5676,0.8571,3.3454,0.0,0.0,top_worthwhile_2_5
+answer & set programs,2,14,0.0056,1.0,1.5676,0.8571,3.3454,0.0,0.0,top_worthwhile_2_5
+answer set & set programs,2,14,0.0056,1.0,1.5676,0.8571,3.3454,0.0,0.0,top_worthwhile_2_5
+learning & programming,2,14,0.0056,1.0,1.5676,0.8571,3.3454,0.0,0.0,top_worthwhile_2_5
+conference,1,58,0.0233,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+proceedings,1,56,0.0225,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+conference & international,2,51,0.0204,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+conference & doi_s2,2,50,0.02,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+international conference,1,49,0.0196,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+conference & international conference,2,49,0.0196,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+international & international conference,2,49,0.0196,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+international & proceedings,2,49,0.0196,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+conference & proceedings,2,47,0.0188,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+international conference & proceedings,2,46,0.0184,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+proceedings & doi_s2,2,44,0.0176,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+international conference & doi_s2,2,42,0.0168,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+july,1,39,0.0156,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+july & proceedings,2,33,0.0132,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+international & july,2,30,0.012,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+july & doi_s2,2,30,0.012,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+conference & july,2,28,0.0112,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+cav,1,26,0.0104,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+cav & venue_cav,2,26,0.0104,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+international conference & july,2,26,0.0104,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+conference & logic,2,25,0.01,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+international & logic,2,25,0.01,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+international conference & logic,2,25,0.01,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+july & venue_cav,2,25,0.01,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+logic & proceedings,2,25,0.01,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+cav & july,2,24,0.0096,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+conference & logic programming,2,23,0.0092,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+conference & programming,2,23,0.0092,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+conference & venue_cav,2,23,0.0092,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+international & logic programming,2,23,0.0092,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+international & programming,2,23,0.0092,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+international conference & logic programming,2,23,0.0092,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+international conference & programming,2,23,0.0092,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+workshop,1,22,0.0088,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+computer & july,2,22,0.0088,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+international & venue_cav,2,22,0.0088,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+proceedings & venue_cav,2,22,0.0088,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+cav & international,2,21,0.0084,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+cav & proceedings,2,21,0.0084,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1
+aided,1,20,0.008,0.0,0.0,0.0,0.0,1.0,2.7619,top_do_not_read_1

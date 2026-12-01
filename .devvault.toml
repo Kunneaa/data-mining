@@ -1,0 +1,44 @@
+# Marker chuẩn DevVault (99-Toolkit/devvault.template.toml). Luật riêng của repo ở CLAUDE.md thắng khi mâu thuẫn.
+standard = "2.0"
+project = "data-mining"
+profile = "Data Science & AI"
+vault = "~/Documents/DevVault/20-Projects/data-mining"
+
+# Sàn coverage = mức đo lúc chuẩn hoá 2026-11-28 (98.46%), làm tròn xuống; chỉ được tăng.
+coverage_floor = 98
+
+gate = [
+  "uv run ruff check .",
+  "uv run ruff format --check .",
+  "uv run lint-imports",
+  "uv run python scripts/check_structure.py",
+  "uv run pytest -q --cov --cov-fail-under=98",
+]
+
+# Đường dẫn: mẫu kiểu gitignore, tính từ gốc repo. `guard` của agent-os đọc ba khoá này.
+# private_paths: không gửi ra ngoài Claude, không chép vào log, commit, vault.
+private_paths = ["data"]
+# high_risk_paths: sửa tới đây là đường H — plan được duyệt trước, guard hỏi chủ dự án ở từng lần sửa.
+# configs/: mỗi file là một cấu hình đã nộp, mô hình đóng băng; đổi dự đoán chỉ qua công tắc opt-in (ADR-0009).
+# reports/submissions/ và cache embedding đã commit trong artifacts/ là bằng chứng giữ nguyên từng byte; thêm file nộp mới
+# (dev-guide «Nộp xong») hay cache mới (ADR-0004/0005/0008) thì guard hỏi chủ dự án.
+high_risk_paths = ["configs/**", "reports/submissions/**", "artifacts/*.npz", "artifacts/external/**", ".devvault.toml"]
+# deny_paths: AI không sửa, guard từ chối (kể cả trong vai phụ).
+# data/raw/: dữ liệu thô của cuộc thi, chỉ đọc.
+deny_paths = [".env", "data/raw/**"]
+
+# Golden: 7 cấu hình nộp chạy tuần tự trong bản sao tạm (~20 phút), sha256 sản phẩm + số đo so với
+# tests/golden/golden.ref.*.txt (bản tóm tắt, 40 KB), in KHOP/LECH; không ghi file vào repo.
+[golden]
+run = [
+  "GOLDEN_RAW=$HOME/Backups/data-mining/golden-raw bash tests/golden/run_goldens.sh . \"${TMPDIR:-/tmp}/data-mining-golden\" check",
+]
+ci = false                         # input là dữ liệu Kaggle thô (không vào git, Rules) + cache artifacts/
+external = { "~/Backups/data-mining/golden-raw" = "input golden đóng băng: 3 file CSV Kaggle (train, Test, Submission mẫu; sha256 ở README §3) — dữ liệu cuộc thi không phân phối lại, không vào repo (ADR-0003)" }
+
+[check_structure]
+
+[structure]
+
+[toolkit]
+custom = { ".pre-commit-config.yaml" = "exclude cho cache embedding đã commit (ADR-0002, ADR-0004, ADR-0005) và reports/ (bảng, hình, file đã nộp do pipeline sinh, giữ nguyên từng byte — luật CLAUDE.md, Rules §5)" }

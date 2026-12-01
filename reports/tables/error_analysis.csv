@@ -1,0 +1,41 @@
+id,venue,year,title,authors,Label,pred_gain,pred_worth,pred_priority,error_type
+1763,cav,2021,PAYNT: A Tool for Inductive Synthesis of Probabilistic Programs.,"Roman Andriushchenko, Milan Češka, Sebastian Junges, Joost-Pieter Katoen, Šimon Stupinský",1.0,0.6978,0.9353,0.6978,False_Positive_Label1_HighScore
+1096,kr,2018,Combining the Causal Judgments of Experts with Possibly Different Focus Areas.,"Dalal Alrajeh, Hana Chockler, Joseph Y. Halpern",1.0,0.6601,0.9122,0.6601,False_Positive_Label1_HighScore
+1091,kr,2018,ExactLearner: A Tool for Exact Learning of EL Ontologies.,"Boris Konev, Ana Ozaki, Frank Wolter",1.0,0.6387,0.9124,0.6387,False_Positive_Label1_HighScore
+1727,cav,2022,Trainify: A CEGAR-Driven Training and Verification Framework for Safe Deep Reinforcement Learning.,"Peng Jin, Jiaxu Tian, Dapeng Zhi, Xuejun Wen, Min Zhang",1.0,0.6257,0.9081,0.6257,False_Positive_Label1_HighScore
+1364,lpnmr,2019,Enhancing DLV for Large-Scale Reasoning.,,1.0,0.5927,0.8772,0.5927,False_Positive_Label1_HighScore
+2609,lics,2021,Symbolic Time and Space Tradeoffs for Probabilistic Verification.,"Krishnendu Chatterjee, Wolfgang Dvorak, Monika Henzinger, Alexander Svozil",1.0,0.5858,0.9251,0.5858,False_Positive_Label1_HighScore
+2479,lics,2023,Semi-Simplicial Set Models for Distributed Knowledge.,"Éric Goubault, Roman Kniazev, Jérémy Ledent, Sergio Rajsbaum",1.0,0.5841,0.8857,0.5841,False_Positive_Label1_HighScore
+1146,kr,2018,iCon: A Diagrammatic Theorem Prover for Ontologies.,"Daniel Winterstein, Alan Bundy, Corin Gurr",1.0,0.5809,0.8984,0.5809,False_Positive_Label1_HighScore
+1260,kr,2016,Applying SPARQL-Based Inference and Ontologies for Modelling and Execution of Clinical Practice Guidelines: A Case Study on Hypertension Management.,"Charalampos Doulaverakis, Vassilis Koutkias, Grigoris Antoniou, Ioannis Kompatsiaris",1.0,0.5693,0.8615,0.5693,False_Positive_Label1_HighScore
+936,kr,2020,Reasoning about Measures of Unmeasurable Sets.,"Marco Console, Matthias Hofer, Leonid Libkin",1.0,0.5469,0.8834,0.5469,False_Positive_Label1_HighScore
+1651,cav,2023,Certified Private Inference on Neural Networks via Lipschitz-Guided Abstraction Refinement.,"Edoardo Manino, Bernardo Magri, Mustafa Mustafa, Lucas Cordeiro",1.0,0.5379,0.8266,0.5379,False_Positive_Label1_HighScore
+1197,kr,2016,Extending Consequence-Based Reasoning to SRIQ.,Dwight Deugo,1.0,0.5347,0.8763,0.5347,False_Positive_Label1_HighScore
+2678,lics,2020,Space-efficient Query Evaluation over Probabilistic Event Streams.,"Rajeev Alur, Yu Chen, Kishor Jothimurugan, Sanjeev Khanna",1.0,0.531,0.8814,0.531,False_Positive_Label1_HighScore
+1004,kr,2019,Self-organizing Maps Using Acoustic Features for Prediction of State Change in Bipolar Disorder.,"Olga Kamińska, Katarzyna Kaczmarek-Majer, Karol Opara, Wit Jakuczun, Monika Dominiak, Anna Antosik-Wójcińska, Łukasz Świȩcicki, Olgierd Hryniewicz",1.0,0.5215,0.7735,0.5215,False_Positive_Label1_HighScore
+1080,kr,2018,The Combined Approach to Query Answering in Horn-ALCHOIQ.,Jef Wijsen,1.0,0.5206,0.8571,0.5206,False_Positive_Label1_HighScore
+2236,cav,2016,Termination Analysis of Probabilistic Programs Through Positivstellensatz&apos;s.,Marcel Moosbrugger,1.0,0.5127,0.9067,0.5127,False_Positive_Label1_HighScore
+757,kr,2022,Counting Queries over ELHI⊥ Ontologies.,"Meghyn Bienvenu, Quentin Manière, Michaël Thomazo",1.0,0.5108,0.834,0.5108,False_Positive_Label1_HighScore
+2038,cav,2019,Subjective Logic-Based Identification of Markov Chains and Its Application to CAV&apos;s Safety.,"Johannes Muller, Thomas Griebel, Michael Gabb, Michael Buchholz",1.0,0.5072,0.8622,0.5072,False_Positive_Label1_HighScore
+2273,cav,2016,PSCV: A Runtime Verification Tool for Probabilistic SystemC Models.,"Van Chan Ngo, Axel Legay, Vania Joloboff",1.0,0.506,0.8513,0.506,False_Positive_Label1_HighScore
+795,kr,2022,On the Representation of Darwiche and Pearl&apos;s Epistemic States for Iterated Belief Revision.,"Nicolas Schwind, Sébastien Konieczny, Ramón Pino Pérez",1.0,0.5021,0.8614,0.5021,False_Positive_Label1_HighScore
+2995,lics,2017,"Uniform, integral and efficient proofs for the determinant identities.","Iddo Tzameret, Stephen A. Cook",4.0,0.105,0.2976,0.0,False_Negative_Label45_Excluded
+2271,cav,2016,Liveness of Randomised Parameterised Systems under Arbitrary Schedulers.,"Anthony W. Lin, Philipp Rümmer",4.0,0.1524,0.4308,0.0,False_Negative_Label45_Excluded
+2321,lics,2025,"Reachability Types, Traces and Full Abstraction.","Benedict Bunting, Andrzej S. Murawski",4.0,0.1541,0.4464,0.0,False_Negative_Label45_Excluded
+2605,lics,2021,Higher Lenses.,John Canning,4.0,0.1639,0.3922,0.0,False_Negative_Label45_Excluded
+2079,cav,2018,Peregrine: A Tool for the Analysis of Population Protocols.,"Michael Blondin, Javier Esparza, Stefan Jaax",4.0,0.1642,0.438,0.0,False_Negative_Label45_Excluded
+2413,lics,2024,On the Completeness of Interpolation Algorithms.,"Stefan Hetzl, Raheleh Jalali",4.0,0.1729,0.4347,0.0,False_Negative_Label45_Excluded
+1154,kr,2018,Universal Composability: A Comparison of Different Models.,"Dafna Kidron, Yehuda Lindell",4.0,0.1902,0.4469,0.0,False_Negative_Label45_Excluded
+2521,lics,2022,Curry and Howard Meet Borel.,"Melissa Antonelli, Ugo Dal Lago, Paolo Pistone",4.0,0.1927,0.4065,0.0,False_Negative_Label45_Excluded
+2253,cav,2016,Bounded Cycle Synthesis.,"Jaco van de Pol, Laure Petrucci, Jaime Arias, Étienne André",4.0,0.194,0.487,0.0,False_Negative_Label45_Excluded
+2516,lics,2022,"Reasonable Space for the λ-Calculus, Logarithmically.","Beniamino Accattoli, Ugo Dal Lago, Gabriele Vanoni",4.0,0.1991,0.4879,0.0,False_Negative_Label45_Excluded
+3049,lics,2016,Duality in Computer Science.,Jacques Peyrière,5.0,0.1997,0.3333,0.0,False_Negative_Label45_Excluded
+2909,lics,2017,The homomorphism problem for regular graph patterns.,"Miguel Romero, Pablo Barcelo, Moshe Y. Vardi",4.0,0.2016,0.5054,0.0,False_Negative_Label45_Excluded
+1580,cav,2024,Towards Benchmarking of Solidity Verification Tools.,Jakub Zakrzewski,4.0,0.2029,0.4842,0.0,False_Negative_Label45_Excluded
+2011,cav,2019,Interpolating Strong Induction.,P. R. CROMPTON,4.0,0.2047,0.4423,0.0,False_Negative_Label45_Excluded
+2027,cav,2019,Property Directed Self Composition.,,4.0,0.206,0.5255,0.0,False_Negative_Label45_Excluded
+1926,cav,2020,The Move Prover.,,4.0,0.2103,0.4967,0.0,False_Negative_Label45_Excluded
+1041,kr,2019,Intelligent Clustering as a Means to Improve K-means Based Horizontal Attacks.,"Yauhen Varabei, Ievgen Kabin, Zoya Dyka, Dan Klann, Peter Langendoerfer",4.0,0.2166,0.4489,0.0,False_Negative_Label45_Excluded
+2152,cav,2017,Towards Verifying Nonlinear Integer Arithmetic.,"Paul Beame, Vincent Liew",4.0,0.2212,0.5408,0.0,False_Negative_Label45_Excluded
+2915,lics,2017,Domains and event structures for fusions.,"Paolo Baldan, Andrea Corradini, Fabio Gadducci",4.0,0.2273,0.4558,0.0,False_Negative_Label45_Excluded
+1551,cav,2024,Interactive Theorem Proving Modulo Fuzzing.,"Sujit Kumar Muduli, Rohan Ravikumar Padulkar, Subhajit Roy",4.0,0.2282,0.4951,0.0,False_Negative_Label45_Excluded
