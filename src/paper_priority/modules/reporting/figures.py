@@ -17,7 +17,7 @@ from paper_priority.modules.evaluation import (
     evaluate_private_splits,
     shifted_gain,
 )
-from paper_priority.shared.config import FIGURES_DIR
+from paper_priority.shared.config import FIGURES_DIR, SELECT_EMS
 
 FIG1_VENUE_ORDER = ["iclp", "lpnmr", "kr", "cav", "lics"]
 FIG1_LABELS = [1.0, 2.0, 3.0, 4.0, 5.0]
@@ -127,7 +127,12 @@ def _fig1_labels(full: pd.DataFrame) -> None:
 
 
 def _fig2_keep_curve(pool: PoolPredictions) -> None:
-    """Honest Metric Tradeoff Curve on id >= 713 & Private 298-Paper Splits."""
+    """Honest Metric Tradeoff Curve on id >= 713 & Private 298-Paper Splits.
+
+    Không vẽ khi PAPER_PRIORITY_SELECT=ems: số bài giữ do EMS quyết định, quét `keep` cho mọi điểm
+    cùng một kết quả."""
+    if SELECT_EMS:
+        return
     ratios = np.round(np.arange(0.30, 1.001, 0.02), 2)
     raw_scores_c, raw_qs_c, raw_rs_c, priv_scores_c = [], [], [], []
     for kr in ratios:

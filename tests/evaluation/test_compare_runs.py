@@ -130,3 +130,33 @@ def test_adr_returns_failure_when_valid_inputs_miss_the_thresholds(runs, capsys)
     base, _ = runs
     assert _cli(base, base, "--tested", "39") == 1
     assert "KHÔNG ĐẠT (0/3 cặp" in capsys.readouterr().out
+
+
+def _score_only_candidate(root, seed):
+    """Cùng AUC với mốc (g, w không đổi), chỉ điểm cuộc thi theo fold và sim298 tăng."""
+    path = Path(_write_run(root, f"cand{seed}", seed))
+    base_auc = 0.805
+    pd.DataFrame([{"group": "none", "auc": base_auc, "sim298": 0.61}]).to_csv(
+        path / "tables" / "ablation_groups.csv", index=False
+    )
+    pd.DataFrame(
+        [
+            {
+                "group": "none",
+                "repeat": r,
+                "fold": f,
+                "auc": base_auc + r * 0.0001,
+                "score": 0.61 + f * 0.0001,
+            }
+            for r, f in FOLDS
+        ]
+    ).to_csv(path / "tables" / "ablation_folds.csv", index=False)
+    return str(path)
+
+
+def test_p_on_score_accepts_a_candidate_that_only_changes_the_selected_set(tmp_path, capsys):
+    base = [_write_run(tmp_path, f"base{seed}", seed) for seed in (42, 43, 44)]
+    cand = [_score_only_candidate(tmp_path, seed) for seed in (42, 43, 44)]
+    assert _cli(base, cand, "--tested", "54") == 1  # p trên AUC: hiệu bằng 0 → bị chặn
+    assert _cli(base, cand, "--p-on", "score", "--tested", "54") == 0
+    assert "p score hai phía" in capsys.readouterr().out

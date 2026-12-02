@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     # tỷ lệ giữ (priority > 0) cố định, vd "0.60"; rỗng = tỷ lệ đã hiệu chỉnh. beta vẫn lấy từ bước
     # hiệu chỉnh (REPORT §5.2.2)
     keep: str = ""
+    # "ems": số bài giữ do kỳ vọng metric của chính lô quyết định, thay cho tỷ lệ `keep` (ADR-0010);
+    # rỗng = chọn theo `keep` như cũ
+    select: str = ""
     # True: khối embedding bổ sung chọn (C, alpha) bằng CV lồng trong hàng tham chiếu của từng fold
     # thay cho C = 1, alpha 12/15 (bài final T2, REPORT §5.2.1)
     tune_extra_blocks: bool = False
@@ -57,3 +60,8 @@ COMPARE_ONLY = _settings.compare_only
 KEEP_OVERRIDE = float(_settings.keep) if _settings.keep.strip() else None
 if KEEP_OVERRIDE is not None and not 0.0 < KEEP_OVERRIDE <= 1.0:
     raise ValueError(f"PAPER_PRIORITY_KEEP must be in (0, 1], got {_settings.keep!r}")
+if _settings.select.strip().lower() not in ("", "ems"):
+    raise ValueError(f"PAPER_PRIORITY_SELECT must be empty or 'ems', got {_settings.select!r}")
+SELECT_EMS = _settings.select.strip().lower() == "ems"
+if SELECT_EMS and KEEP_OVERRIDE is not None:
+    raise ValueError("PAPER_PRIORITY_SELECT=ems and PAPER_PRIORITY_KEEP cannot be combined")

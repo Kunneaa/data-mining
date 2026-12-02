@@ -42,6 +42,7 @@ uvx --with six kaggle competitions submit assignment-data-mining-261 -f <file.cs
 - Chống overfit pool (pool `id >= 713` đã qua nhiều cấu hình; quy tắc từ 2026-11-25, vault ADR-0009):
   - Ghi quy tắc nhận + **một** ứng viên vào Log vault **trước** khi chạy; không thêm cấu hình sau khi thấy số; số từng fold hay venue của ứng viên trượt không dùng để thiết kế ứng viên sau.
   - Nhận khi ở cả 3 seed 42/43/44: ΔAUC(y>1) ≥ +0.010 hoặc ΔPriv-298 ≥ +0.005, **và** p hiệu chỉnh < 0.05 / N, N = số cấu hình đã đo trên pool tính cả ứng viên (`scripts/compare_runs.py --tested N`).
+  - Ứng viên chỉ đổi cách chọn tập (không đổi `g`, `w`; ADR-0010): công tắc `PAPER_PRIORITY_SELECT=ems`, p lấy từ hiệu điểm theo fold (`compare_runs.py --p-on score`), bước kiểm 713 bài dùng ΔScore. Công tắc bật thì `final_set_sim.py`/`public_vs_cv.py` chạy EMS riêng từng lô 298 bài (không so được với số keep cố định) và fig2 không được vẽ.
   - Vào bộ final chỉ khi hiệu AUC trên nhóm phụ 713 bài `id < 713` là dương (`scripts/early_rows_check.py`, README §6); ghi sd và hiệu theo venue vào REPORT. Không còn bước xác nhận trên seed mới: seed mới chỉ chia lại cùng các bài của pool (đã dùng 42–50).
   - CV lịch sử dùng chung ma trận đặc trưng Level-2 giữa các fold. Vượt sàng lọc ADR cần thêm xác nhận trên tập giữ ngoài trước khi vào bộ final. Nhóm 713 bài sớm là phép kiểm bổ trợ.
   - Chốt bộ final **trước** khi xem điểm Public của file mới.

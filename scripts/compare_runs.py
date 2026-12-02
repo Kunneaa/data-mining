@@ -3,6 +3,8 @@
 Ghép theo seed 42/43/44 và kiểm dấu vân tay của 15 fold cho mỗi cặp. Ở mỗi seed cần ΔAUC >= 0.010
 hoặc ΔPriv-298 >= 0.005, đồng thời p < 0.05 / N. P hai phía luôn tính trên hiệu AUC theo từng fold
 (Nadeau & Bengio, 2003), kể cả khi tiêu chí hiệu ứng đạt nhờ ΔPriv-298. N gồm cả ứng viên hiện tại.
+`--p-on score` (ADR-0010) lấy p từ hiệu điểm cuộc thi theo fold thay cho hiệu AUC, dành cho ứng viên
+không đổi g, w (hiệu AUC khi đó bằng 0 theo cấu trúc); mặc định `auc`.
 `--descriptive` đọc cả bảng lưu cũ và chỉ in so sánh, không kết luận theo quy tắc nhận.
 Kiểm tra này dùng OOF hiện hành. Kiểm thử toàn pipeline trên phần giữ riêng là một bước riêng.
 
@@ -91,14 +93,14 @@ def _by_seed(paths: Sequence[Path], side: str) -> dict[int, AnalysisRun]:
     return {run.seed: run for run in runs}
 
 
-def _compare(base: AnalysisRun, cand: AnalysisRun, *, descriptive: bool) -> dict:
+def _compare(base: AnalysisRun, cand: AnalysisRun, *, descriptive: bool, p_on: str) -> dict:
     if base.seed != cand.seed:
         raise ValueError(f"{base.path} và {cand.path}: seed không khớp")
     if not descriptive and base.fingerprints != cand.fingerprints:
         raise ValueError(
             f"seed {base.seed}: dấu vân tay fold không khớp giữa {base.path} và {cand.path}"
         )
-    diff = (cand.folds["auc"] - base.folds["auc"]).dropna().to_numpy()
+    diff = (cand.folds[p_on] - base.folds[p_on]).dropna().to_numpy()
     return {
         "seed": cand.seed,
         "cand": cand.path.name,
@@ -107,12 +109,12 @@ def _compare(base: AnalysisRun, cand: AnalysisRun, *, descriptive: bool) -> dict
         "sim298": cand.sim298,
         "dsim298": round(cand.sim298 - base.sim298, 12),
         "dnested": cand.nested - base.nested,
-        "p_auc": corrected_resampled_ttest(diff, N_TRAIN, N_TEST)[1],
+        "p_auc": corrected_resampled_ttest(diff, N_TRAIN, N_TEST)[1],  # p trên cột `p_on`
     }
 
 
 def _compare_runs(
-    bases: Sequence[Path], candidates: Sequence[Path], *, descriptive: bool
+    bases: Sequence[Path], candidates: Sequence[Path], *, descriptive: bool, p_on: str = "auc"
 ) -> pd.DataFrame:
     if descriptive:
         pairs = [(_run(b), _run(c)) for b, c in zip(bases, candidates, strict=True)]
@@ -120,13 +122,19 @@ def _compare_runs(
         base = _by_seed(bases, "--base")
         cand = _by_seed(candidates, "--cand")
         pairs = [(base[seed], cand[seed]) for seed in ADR_SEEDS]
-    return pd.DataFrame([_compare(b, c, descriptive=descriptive) for b, c in pairs])
+    return pd.DataFrame([_compare(b, c, descriptive=descriptive, p_on=p_on) for b, c in pairs])
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--base", nargs="+", type=Path, required=True)
     ap.add_argument("--cand", nargs="+", type=Path, required=True)
+    ap.add_argument(
+        "--p-on",
+        choices=("auc", "score"),
+        default="auc",
+        help="cột theo fold dùng cho p hiệu chỉnh; `score` chỉ cho ứng viên không đổi g, w (ADR-0010)",
+    )
     modes = ap.add_mutually_exclusive_group(required=True)
     modes.add_argument("--tested", type=int, help="số cấu hình đã đo trên pool, gồm ứng viên")
     modes.add_argument("--descriptive", action="store_true", help="chỉ so sánh, kể cả bảng cũ")
@@ -136,7 +144,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.tested is not None and args.tested < 1:
         ap.error("--tested phải là số nguyên dương")
     try:
-        df = _compare_runs(args.base, args.cand, descriptive=args.descriptive)
+        df = _compare_runs(args.base, args.cand, descriptive=args.descriptive, p_on=args.p_on)
     except (OSError, KeyError, IndexError, TypeError, ValueError) as exc:
         ap.error(str(exc))
 
@@ -152,7 +160,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(
         "sàng lọc ADR-0009:",
         "ĐẠT" if passed else "KHÔNG ĐẠT",
-        f"({int(ok.sum())}/{len(df)} cặp; p AUC hai phía < {alpha:.4g})",
+        f"({int(ok.sum())}/{len(df)} cặp; p {args.p_on} hai phía < {alpha:.4g})",
     )
     return 0 if passed else 1
 
