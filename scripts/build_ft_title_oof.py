@@ -5,6 +5,7 @@ torch và transformers KHÔNG thuộc dependency của project: chạy trong mô
 R42: chép title_emb_e5_large_t.npz vào thư mục cache riêng và thêm --retrieval-conditioned vào lệnh trên.
 R56: --model e5_large đổi backbone sang e5-large-v2 (mean pooling, tiền tố "query: ", LR encoder 2e-5); mặc định
 bge_small giữ đúng công thức của F. K1 và R42 chỉ chạy với bge_small.
+R58: --tapt-dir DIR tiếp tục tiền huấn luyện MLM BGE-small trên tiêu đề (không nhãn) rồi chạy công thức F.
 Dựng lại đúng các fold 3x5 của pipeline (training/stacking.py: RepeatedStratifiedKFold, seed pipeline, tầng
 venue + nhãn). Mỗi fold: chia hàng tham chiếu thành 5 phần theo nhãn, fine-tune 5 mô hình (mỗi mô hình học
 4 phần, dừng sớm theo BCE trên phần còn lại), dự đoán hàng đánh giá và hàng test bằng TB xác suất của 5 mô
@@ -30,6 +31,7 @@ import numpy as np
 import pandas as pd
 import torch
 from ft_references import REF_COUNT, fold_references, reference_order, title_groups
+from ft_tapt import TAPT_PARAMS, adapt, weights_sha256
 from huggingface_hub import snapshot_download
 from sklearn.model_selection import RepeatedStratifiedKFold, StratifiedKFold
 from transformers import AutoModel, AutoTokenizer
@@ -41,6 +43,7 @@ from paper_priority.shared.config import ARTIFACTS_DIR, DATA_DIR, SEED
 KEY, MODEL = "bge_small_ft", "BAAI/bge-small-en-v1.5"
 KNN_KEY = "bge_small_ft_knn"
 RETRIEVAL_KEY = "bge_small_ft_ref4"
+TAPT_KEY = "bge_small_ft_tapt"  # R58: BGE-small sau TAPT trên tiêu đề (scripts/ft_tapt.py)
 RETRIEVAL_MAX_LEN = 96
 KNN_NEIGHBORS, KNN_TEMPERATURE = 20, 0.1
 REVISION = "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
@@ -317,15 +320,20 @@ def build_model(
     *,
     use_retrieval: bool = False,
     backbone: Backbone = BACKBONES["bge_small"],
+    tapt_dir: Path | None = None,
 ) -> tuple[TitleOrdinalModel, pd.DataFrame]:
-    if (use_knn or use_retrieval) and backbone.key != KEY:
-        raise ValueError("K1 and R42 use the BGE-small backbone ([CLS], no prefix) only")
+    if (use_knn or use_retrieval or tapt_dir) and backbone.key != KEY:
+        raise ValueError("K1, R42 and TAPT use the BGE-small backbone ([CLS], no prefix) only")
+    if tapt_dir and (use_knn or use_retrieval):
+        raise ValueError("TAPT is not combined with K1 or R42")
     d = Path(DATA_DIR)
     full, _ = load_and_clean_data(
         str(d / "train.csv"), str(d / "Test.csv"), str(d / "Submission.csv")
     )
     ids = full["id"].to_numpy()
     snapshot = download(backbone)
+    if tapt_dir:  # không nhãn: toàn bộ tiêu đề train + test
+        snapshot = str(adapt(snapshot, full["clean_title"].tolist(), tapt_dir, device))
     model_class = TitleOrdinalModel
     if use_knn:
         model_class = KnnTitleOrdinalModel
@@ -385,8 +393,17 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument(
         "--model", choices=sorted(BACKBONES), default="bge_small", help="backbone (R56: e5_large)"
     )
+    ap.add_argument(
+        "--tapt-dir",
+        type=Path,
+        help="R58: TAPT the encoder into this directory (reused if present)",
+    )
     args = ap.parse_args()
-    if args.key is None:
+    if args.tapt_dir is not None:
+        if args.key is not None or args.model != "bge_small":
+            ap.error("--tapt-dir needs --model bge_small and no other mode")
+        args.key = TAPT_KEY
+    elif args.key is None:
         args.key = BACKBONES[args.model].key
     elif args.model != "bge_small":
         ap.error("--knn-calibrated and --retrieval-conditioned need --model bge_small")
@@ -402,6 +419,8 @@ def cache_params(key: str) -> dict:
             "pool": backbone.pool,
             "prefix": backbone.prefix,
         }
+    if key == TAPT_KEY:
+        params |= {"tapt": TAPT_PARAMS}
     if key == RETRIEVAL_KEY:
         params |= {
             "retrieval_conditioned": True,
@@ -420,12 +439,22 @@ def main() -> None:
 
     backbone = BACKBONES[args.model]
     model, full = build_model(
-        args.device, key == KNN_KEY, use_retrieval=key == RETRIEVAL_KEY, backbone=backbone
+        args.device,
+        key == KNN_KEY,
+        use_retrieval=key == RETRIEVAL_KEY,
+        backbone=backbone,
+        tapt_dir=args.tapt_dir,
     )
     ids = full["id"].to_numpy()
     train_idx, test_idx, folds = training_folds(full)
     targets = np.column_stack((ids[train_idx], model.labels[train_idx])).astype("<i8")
     target_hash = hashlib.sha256(targets.tobytes()).hexdigest()
+    params = cache_params(key)
+    part_hash = target_hash  # khoá của các part theo fold; với TAPT gắn thêm trọng số encoder
+    if args.tapt_dir:
+        tapt_sha = weights_sha256(args.tapt_dir)
+        params["tapt"] = params["tapt"] | {"weights_sha256": tapt_sha}
+        part_hash = hashlib.sha256(f"{target_hash}:{tapt_sha}".encode()).hexdigest()
 
     parts = out.with_suffix(".parts")
     parts.mkdir(parents=True, exist_ok=True)
@@ -442,7 +471,7 @@ def main() -> None:
             pending = part.with_suffix(".tmp.npz")
             np.savez(
                 pending,
-                target_hash=target_hash,
+                target_hash=part_hash,
                 ev_ids=ids[ev],
                 test_ids=ids[test_idx],
                 ev=p_ev,
@@ -450,7 +479,7 @@ def main() -> None:
             )
             pending.replace(part)
         with np.load(part) as saved:
-            target_matches = "target_hash" in saved and saved["target_hash"].item() == target_hash
+            target_matches = "target_hash" in saved and saved["target_hash"].item() == part_hash
             if not target_matches or not (
                 np.array_equal(saved["ev_ids"], ids[ev])
                 and np.array_equal(saved["test_ids"], ids[test_idx])
@@ -469,7 +498,7 @@ def main() -> None:
             model=np.array(backbone.model),
             revision=np.array(backbone.revision),
             train_target_sha256=np.array(target_hash),
-            params=np.array(json.dumps(cache_params(key))),
+            params=np.array(json.dumps(params)),
         )
         temporary.flush()
         out.hardlink_to(temporary.name)
