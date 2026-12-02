@@ -3,6 +3,8 @@
 torch và transformers KHÔNG thuộc dependency của project: chạy trong môi trường uv tạm, mỗi seed một lần
   PAPER_PRIORITY_SEED=42 uv run --with torch --with sentence-transformers python scripts/build_ft_title_oof.py
 R42: chép title_emb_e5_large_t.npz vào thư mục cache riêng và thêm --retrieval-conditioned vào lệnh trên.
+R56: --model e5_large đổi backbone sang e5-large-v2 (mean pooling, tiền tố "query: ", LR encoder 2e-5); mặc định
+bge_small giữ đúng công thức của F. K1 và R42 chỉ chạy với bge_small.
 Dựng lại đúng các fold 3x5 của pipeline (training/stacking.py: RepeatedStratifiedKFold, seed pipeline, tầng
 venue + nhãn). Mỗi fold: chia hàng tham chiếu thành 5 phần theo nhãn, fine-tune 5 mô hình (mỗi mô hình học
 4 phần, dừng sớm theo BCE trên phần còn lại), dự đoán hàng đánh giá và hàng test bằng TB xác suất của 5 mô
@@ -20,6 +22,7 @@ import json
 import shutil
 import time
 from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -60,13 +63,55 @@ PARAMS = {
 }
 
 
+@dataclass(frozen=True)
+class Backbone:
+    """Encoder được fine-tune: khoá cache, checkpoint HF ghim revision, pooling, tiền tố tiêu đề, LR encoder."""
+
+    key: str
+    model: str
+    revision: str
+    pool: str  # "cls" hoặc "mean" (TB có mặt nạ attention)
+    prefix: str
+    lr_encoder: float
+
+
+BACKBONES = {
+    "bge_small": Backbone(KEY, MODEL, REVISION, "cls", "", LR_ENCODER),
+    # R56: cùng snapshot với khối đóng băng e5_large_t (featurize/extra_embeddings.py)
+    "e5_large": Backbone(
+        "e5_large_ft",
+        "intfloat/e5-large-v2",
+        "f169b11e22de13617baa190a028a32f3493550b6",
+        "mean",
+        "query: ",
+        2e-5,
+    ),
+}
+
+# chỉ tải phần transformers cần (repo e5 còn có onnx, openvino, pytorch_model.bin: vài GB không dùng)
+SNAPSHOT_FILES = ["*.json", "*.txt", "model.safetensors"]
+
+
+def download(backbone: Backbone) -> str:
+    """Thư mục snapshot HF của `backbone` ở đúng revision ghim."""
+    return snapshot_download(
+        backbone.model, revision=backbone.revision, allow_patterns=SNAPSHOT_FILES
+    )
+
+
 class TitleOrdinalModel:
-    """Encoder + đầu ra tuyến tính 4 ngưỡng trên vector [CLS]; `fit` bắt đầu lại từ trọng số pretrained."""
+    """Encoder + đầu ra tuyến tính 4 ngưỡng trên vector gộp của backbone; `fit` bắt đầu lại từ trọng số pretrained."""
 
     def __init__(
-        self, snapshot: str, titles: list[str], labels: np.ndarray, weights: np.ndarray, device: str
+        self,
+        snapshot: str,
+        titles: list[str],
+        labels: np.ndarray,
+        weights: np.ndarray,
+        device: str,
+        backbone: Backbone = BACKBONES["bge_small"],
     ) -> None:
-        self.device, self.titles, self.labels = device, titles, labels
+        self.device, self.titles, self.labels, self.backbone = device, titles, labels, backbone
         self.tok = AutoTokenizer.from_pretrained(snapshot)
         self.enc = AutoModel.from_pretrained(snapshot, add_pooling_layer=False).to(device)
         self.init_state = {k: v.clone() for k, v in self.enc.state_dict().items()}
@@ -80,13 +125,19 @@ class TitleOrdinalModel:
 
     def _logits(self, rows: np.ndarray) -> torch.Tensor:
         batch = self.tok(
-            [self.titles[i] for i in rows],
+            [self.backbone.prefix + self.titles[i] for i in rows],
             padding=True,
             truncation=True,
             max_length=MAX_LEN,
             return_tensors="pt",
         ).to(self.device)
-        return self.head(self.drop(self.enc(**batch).last_hidden_state[:, 0]))
+        hidden = self.enc(**batch).last_hidden_state
+        if self.backbone.pool == "cls":
+            pooled = hidden[:, 0]
+        else:
+            mask = batch["attention_mask"].unsqueeze(-1).to(hidden.dtype)
+            pooled = (hidden * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1e-9)
+        return self.head(self.drop(pooled))
 
     def _weighted_bce(self, rows: np.ndarray) -> tuple[torch.Tensor, torch.Tensor]:
         """(tổng BCE có trọng số, tổng trọng số) của lô `rows`; BCE mỗi hàng là TB 4 ngưỡng."""
@@ -126,7 +177,7 @@ class TitleOrdinalModel:
         self.head.reset_parameters()
         opt = torch.optim.AdamW(
             [
-                {"params": self.enc.parameters(), "lr": LR_ENCODER},
+                {"params": self.enc.parameters(), "lr": self.backbone.lr_encoder},
                 {"params": self.head.parameters(), "lr": LR_HEAD},
             ],
             weight_decay=WEIGHT_DECAY,
@@ -261,14 +312,20 @@ def fold_predictions(
 
 
 def build_model(
-    device: str, use_knn: bool, *, use_retrieval: bool = False
+    device: str,
+    use_knn: bool,
+    *,
+    use_retrieval: bool = False,
+    backbone: Backbone = BACKBONES["bge_small"],
 ) -> tuple[TitleOrdinalModel, pd.DataFrame]:
+    if (use_knn or use_retrieval) and backbone.key != KEY:
+        raise ValueError("K1 and R42 use the BGE-small backbone ([CLS], no prefix) only")
     d = Path(DATA_DIR)
     full, _ = load_and_clean_data(
         str(d / "train.csv"), str(d / "Test.csv"), str(d / "Submission.csv")
     )
     ids = full["id"].to_numpy()
-    snapshot = snapshot_download(MODEL, revision=REVISION)
+    snapshot = download(backbone)
     model_class = TitleOrdinalModel
     if use_knn:
         model_class = KnnTitleOrdinalModel
@@ -280,6 +337,7 @@ def build_model(
         full["Label"].to_numpy(dtype=float),
         early_paper_weights(ids),
         device,
+        backbone,
     )
     if isinstance(model, (KnnTitleOrdinalModel, RetrievalTitleOrdinalModel)):
         path = Path(ARTIFACTS_DIR) / "title_emb_e5_large_t.npz"
@@ -324,12 +382,26 @@ def parse_args() -> argparse.Namespace:
         const=RETRIEVAL_KEY,
         help="train R42 with four rated reference titles",
     )
-    ap.set_defaults(key=KEY)
-    return ap.parse_args()
+    ap.add_argument(
+        "--model", choices=sorted(BACKBONES), default="bge_small", help="backbone (R56: e5_large)"
+    )
+    args = ap.parse_args()
+    if args.key is None:
+        args.key = BACKBONES[args.model].key
+    elif args.model != "bge_small":
+        ap.error("--knn-calibrated and --retrieval-conditioned need --model bge_small")
+    return args
 
 
 def cache_params(key: str) -> dict:
     params = PARAMS | {"knn_calibrated": key == KNN_KEY}
+    backbone = next((b for b in BACKBONES.values() if b.key == key), None)
+    if backbone is not None and backbone.key != KEY:
+        params |= {
+            "lr_encoder": backbone.lr_encoder,
+            "pool": backbone.pool,
+            "prefix": backbone.prefix,
+        }
     if key == RETRIEVAL_KEY:
         params |= {
             "retrieval_conditioned": True,
@@ -346,7 +418,10 @@ def main() -> None:
     if out.exists():
         raise SystemExit(f"{out} already exists; use a separate output directory to rebuild")
 
-    model, full = build_model(args.device, key == KNN_KEY, use_retrieval=key == RETRIEVAL_KEY)
+    backbone = BACKBONES[args.model]
+    model, full = build_model(
+        args.device, key == KNN_KEY, use_retrieval=key == RETRIEVAL_KEY, backbone=backbone
+    )
     ids = full["id"].to_numpy()
     train_idx, test_idx, folds = training_folds(full)
     targets = np.column_stack((ids[train_idx], model.labels[train_idx])).astype("<i8")
@@ -391,15 +466,17 @@ def main() -> None:
             pred=pred,
             fold=fold_of,
             key=np.array(key),
-            model=np.array(MODEL),
-            revision=np.array(REVISION),
+            model=np.array(backbone.model),
+            revision=np.array(backbone.revision),
             train_target_sha256=np.array(target_hash),
             params=np.array(json.dumps(cache_params(key))),
         )
         temporary.flush()
         out.hardlink_to(temporary.name)
     shutil.rmtree(parts)
-    print(f"{out}: pred {pred.shape} from {MODEL}@{REVISION[:8]} on {args.device}")
+    print(
+        f"{out}: pred {pred.shape} from {backbone.model}@{backbone.revision[:8]} on {args.device}"
+    )
 
 
 if __name__ == "__main__":
