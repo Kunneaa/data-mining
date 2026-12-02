@@ -163,7 +163,7 @@ All ablation stages reuse the cutoff calibrated for the final ensemble.
 | `PAPER_PRIORITY_TUNE_EXTRA_BLOCKS=true` | chooses `C` and the Ridge `alpha` of every extra block by CV inside each fold's training rows | T2 |
 | `PAPER_PRIORITY_FT_BLOCK=<key>` | adds 4 meta-features `P(y>k)` predicted by a title encoder fine-tuned inside each CV fold, read from `artifacts/title_ft_<key>_s<seed>.npz` (built outside the project environment, below); the run stops if that cache is missing or was built for other folds | F (`e5-bgeft`) |
 | `PAPER_PRIORITY_KEEP=<ratio>` | fixes the share of recommended papers and keeps the calibrated `beta` (REPORT §5.2.2) | `e5large-keep060`, `e5-bgeft-keep064` |
-| `PAPER_PRIORITY_SELECT=ems` | the number of recommended papers is the size that maximises the batch's plug-in expected metric instead of a fixed share; cannot be combined with `PAPER_PRIORITY_KEEP`; rejected at seed 42 (REPORT §5.2.1, R55), so no submitted file uses it | — |
+| `PAPER_PRIORITY_SELECT=ems` | the number of recommended papers is the size that maximises the batch's plug-in expected metric instead of a fixed share; cannot be combined with `PAPER_PRIORITY_KEEP`; rejected at all three seeds (REPORT §5.2.1, R55), so no submitted file uses it | — |
 | `PAPER_PRIORITY_ANALYSIS=1` | evaluation analysis below; the submission is unchanged | — |
 | `PAPER_PRIORITY_COMPARE_ONLY=1` | with analysis on, writes full-model OOF and fold scores without refitting every leave-one-group-out variant | — |
 
