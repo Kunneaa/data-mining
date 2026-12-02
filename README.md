@@ -124,7 +124,14 @@ PAPER_PRIORITY_REPORTS_DIR=$(mktemp -d) uv run --env-file configs/e5ext-keep056.
 | `2026-11-29-f44-s44.csv` | F seed 44, keep 0.56 | 59193559 | 0.66577 | `cc0799e67c71735979156df7fcb59039383ab4515510402824413e09e45c0b26` |
 | `2026-11-29-replay-f43-s43.csv` | F seed 43, keep 0.56 | 59193607 | 0.66571 | `3d2a33b2eb25b983c25cfd6d93e702b4f8fe4749182ad73237865b5160cab9eb` |
 
-After these uploads, the fixed queue has two files left: `2026-11-29-replay-f2-s42.csv` and `2026-11-29-replay-f3-s42.csv`. Both candidates failed the Private acceptance rule; their remaining queue entries are for the previously authorized Public-observation exercise only. The daily quota was exhausted (3/3) and resets at 07:00 GMT+7 on 2026-12-02. The 2026-12-01 leaderboard snapshot places the team 15/35 at 0.66577; rank 3 is 0.67610 (gap 0.01033). Public scores did not change the final selection.
+**Public-observation submissions (2026-12-02).** The last two queue files were uploaded in the pre-locked order after the quota reset. Kaggle marked each `COMPLETE`; the local SHA-256 of each file matches the queue manifest. Both candidates failed the Private acceptance rule and are not part of the final set; the selected Private set remains `58546335`, `58870182`, `58878143`.
+
+| Queue CSV | Variant | Kaggle ID | Public | SHA-256 |
+|---|---|---:|---:|---|
+| `2026-11-29-replay-f2-s42.csv` | F2 seed 42, F + fine-tuned `bge-base` | 59244958 | 0.66708 | `dc021d8e694c6b3fa6a253c335add21ac8239ed8ec383f34466014114b59ed51` |
+| `2026-11-29-replay-f3-s42.csv` | F3 seed 42, F2 + three more fine-tuned encoders | 59245010 | 0.66470 | `02ad61097df9722fcdd242235b3dbf4a79397baafe42fe479506f39b0817b620` |
+
+The fixed queue is now empty. Across the eight F-family files the Public score spans 0.66357–0.66708 (mean 0.66498, sd 0.00116 across configurations on the same Public split). The 2026-12-01 leaderboard snapshot places the team 15/35 at 0.66577; rank 3 is 0.67610 (gap 0.01033). Public scores did not change the final selection.
 
 ## 6. Local validation (expected results)
 
@@ -156,6 +163,7 @@ All ablation stages reuse the cutoff calibrated for the final ensemble.
 | `PAPER_PRIORITY_TUNE_EXTRA_BLOCKS=true` | chooses `C` and the Ridge `alpha` of every extra block by CV inside each fold's training rows | T2 |
 | `PAPER_PRIORITY_FT_BLOCK=<key>` | adds 4 meta-features `P(y>k)` predicted by a title encoder fine-tuned inside each CV fold, read from `artifacts/title_ft_<key>_s<seed>.npz` (built outside the project environment, below); the run stops if that cache is missing or was built for other folds | F (`e5-bgeft`) |
 | `PAPER_PRIORITY_KEEP=<ratio>` | fixes the share of recommended papers and keeps the calibrated `beta` (REPORT §5.2.2) | `e5large-keep060`, `e5-bgeft-keep064` |
+| `PAPER_PRIORITY_SELECT=ems` | the number of recommended papers is the size that maximises the batch's plug-in expected metric instead of a fixed share; cannot be combined with `PAPER_PRIORITY_KEEP`; rejected at seed 42 (REPORT §5.2.1, R55), so no submitted file uses it | — |
 | `PAPER_PRIORITY_ANALYSIS=1` | evaluation analysis below; the submission is unchanged | — |
 | `PAPER_PRIORITY_COMPARE_ONLY=1` | with analysis on, writes full-model OOF and fold scores without refitting every leave-one-group-out variant | — |
 
