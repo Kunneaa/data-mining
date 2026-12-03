@@ -133,6 +133,15 @@ PAPER_PRIORITY_REPORTS_DIR=$(mktemp -d) uv run --env-file configs/e5ext-keep056.
 
 The fixed queue is now empty. Across the eight F-family files the Public score spans 0.66357–0.66708 (mean 0.66498, sd 0.00116 across configurations on the same Public split). The 2026-12-01 leaderboard snapshot places the team 15/35 at 0.66577; rank 3 is 0.67610 (gap 0.01033). Public scores did not change the final selection.
 
+**Public-observation campaign (2026-12-03 to 2026-12-14).** At the owner's request the remaining daily quota is used for observation files, an exception to the repository rule of uploading only accepted candidates (`docs/dev-guide.md`). The order is fixed before scores are seen (`~/Backups/data-mining/kaggle-queue-2026-12-03/order.tsv`); a detached runner uploads three files per UTC day, skips files already on Kaggle by the SHA-256 prefix in the description, and rebuilds a Public-versus-CV table (`scoreboard.md`) after each round. None of these files is selected for Private; the set remains `58546335`, `58870182`, `58878143` (REPORT §5.2.2).
+
+| Queue CSV | Variant | Kaggle ID | Public | SHA-256 |
+|---|---|---:|---:|---|
+| `2026-12-03-r42-s42.csv` | R42 seed 42 (failed screen) | 59272419 | 0.66448 | `8a957f376f076ec86dec925277f660b45236f980b3c3b9e22e3398577dffb121` |
+| `2026-12-03-f-bb-s42.csv` | F with fine-tuned `bge-base` in place of BGE-small, seed 42 (failed) | 59276255 | 0.66197 | `7f6e0b43aff9813da7a09c9399701cf9438352a9d29a5132dae53231067ae590` |
+| `2026-12-03-f-db-s42.csv` | F with fine-tuned DeBERTa-v3 in place of BGE-small, seed 42 (failed) | 59287617 | 0.66869 | `e3ce5767de501c963f30c1d3c7e78f2942393744946ac40eb1e344778aaf90d9` |
+| `2026-12-03-r43-s42.csv` | R43 seed 42 (failed screen) | 59287620 | 0.66410 | `8339d4df61945bef33c9a8dd94549342d36861d3ed56e6948d0295965eef7feb` |
+
 ## 6. Local validation (expected results)
 
 - **Protocol:** 3×5 repeated stratified CV (stratified by `venue + Label`, seed 42) over all 2,494 training papers; papers with `id < 713` (all ICLP + the most recent KR papers, absent from the test set) are trained with weight 0.7. The primary metrics are computed on the 1,781 target-pool papers `id >= 713`, which match the test distribution.
@@ -242,9 +251,10 @@ Details and evidence: REPORT §5.3–5.4.
 4. **Cluster semantics.** Venue and DOI tokens are part of the clustered TF-IDF, so several clusters are venue/publisher groups (NMI with venue 0.654); the title-only topic clusters (NMI 0.109) are descriptive only.
 5. **Venue-specific weakness.** `lics` and `cav` (AUC 0.72 and 0.79, against 0.85 and 0.90 for `kr` and `lpnmr`) hold 249 of the 269 worthwhile papers that the cutoff excludes; per-venue cutoffs or models do not help.
 6. **Split variance.** Each leaderboard split has 298 papers; simulated std ≈ 0.02.
-7. **Embeddings.** Without the committed caches or local HuggingFace snapshots the encoders fall back to zeros, with a warning, and results change (AUC ≈ 0.76).
+7. **Embeddings.** Without the committed caches or local HuggingFace snapshots the encoders fall back to zeros, with a warning, and results change (AUC ≈ 0.76). The optional blocks of `PAPER_PRIORITY_EXTRA_BLOCKS` (e5-large, Qwen3, external DOI blocks) behave the same way: a missing or misaligned cache sets the block to 0 with only a warning, so a configuration run without its cache writes a different file; search the log for `set to 0`. The fine-tuned block, by contrast, stops with an error.
 8. **Tokenizer and cache provenance.** The committed MiniLM/BGE-small cache was built by an earlier encoder whose tokenizer is not in this repository: eight candidate tokenizers were tried and none reproduces it (the closest, ASCII folding, leaves 38 titles different). Recomputing the cache with the current HF-equivalent tokenizer changes 69 of 3,090 titles (66 with non-ASCII characters), and the default run then differs from the submitted file (4 papers swap in or out of the kept list, calibrated `beta` 0.5 → 0.25, validation `0.6070` vs `0.6046`). A warning is logged when this happens; keep the committed cache for byte-exact reproduction.
 9. **Fine-tuned block (opt-in).** Its predictions come from a cache built outside the project environment; a rebuilt cache is not bit-identical (GPU fine-tuning). Test rows average 25 fine-tuned models and out-of-fold rows 5, which the cross-validation cannot see, and the pseudo-test has not been run for this block (it needs the encoder fine-tuned again for every hidden quarter); the Public score of the uploaded file, in line with the pool, is the only end-to-end check of that path. Most of its evidence comes from the same pool as all other numbers; on the 713 never-scored training papers its gain is positive but smaller (REPORT §5.2.1–5.2.2).
+10. **Export details.** Priorities that tie after rounding to `1e-6` are separated by array position rather than by `str(id)`, and the keep quantile is taken before front-matter papers are removed, so slightly fewer papers than `keep` are recommended (2.5% front matter in `Test.csv`); both are part of the submitted files and are kept for byte-exact reproduction.
 
 ## 10. External resources
 
