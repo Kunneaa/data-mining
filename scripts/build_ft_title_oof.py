@@ -5,6 +5,9 @@ torch và transformers KHÔNG thuộc dependency của project: chạy trong mô
 R42: chép title_emb_e5_large_t.npz vào thư mục cache riêng và thêm --retrieval-conditioned vào lệnh trên.
 R56: --model e5_large đổi backbone sang e5-large-v2 (mean pooling, tiền tố "query: ", LR encoder 2e-5); mặc định
 bge_small giữ đúng công thức của F. K1 và R42 chỉ chạy với bge_small.
+N59 (holdout dự trữ): --model bge_base / deberta_v3_base dựng lại cache F2 (bge-base) và V3 (DeBERTa-v3-base)
+theo đúng công thức đã lưu trong metadata của chúng ([CLS], không tiền tố, LR encoder 5e-5); DeBERTa cần thêm
+--with sentencepiece --with protobuf.
 R58: --tapt-dir DIR tiếp tục tiền huấn luyện MLM BGE-small trên tiêu đề (không nhãn) rồi chạy công thức F.
 Dựng lại đúng các fold 3x5 của pipeline (training/stacking.py: RepeatedStratifiedKFold, seed pipeline, tầng
 venue + nhãn). Mỗi fold: chia hàng tham chiếu thành 5 phần theo nhãn, fine-tune 5 mô hình (mỗi mô hình học
@@ -34,7 +37,7 @@ from ft_references import REF_COUNT, fold_references, reference_order, title_gro
 from ft_tapt import TAPT_PARAMS, adapt, weights_sha256
 from huggingface_hub import snapshot_download
 from sklearn.model_selection import RepeatedStratifiedKFold, StratifiedKFold
-from transformers import AutoModel, AutoTokenizer
+from transformers import AutoConfig, AutoModel, AutoTokenizer
 
 from paper_priority.modules.preprocessing import load_and_clean_data
 from paper_priority.modules.training import early_paper_weights
@@ -66,6 +69,10 @@ PARAMS = {
 }
 
 
+# chỉ tải phần transformers cần (repo e5 còn có onnx, openvino, pytorch_model.bin: vài GB không dùng)
+SNAPSHOT_FILES = ("*.json", "*.txt", "model.safetensors")
+
+
 @dataclass(frozen=True)
 class Backbone:
     """Encoder được fine-tune: khoá cache, checkpoint HF ghim revision, pooling, tiền tố tiêu đề, LR encoder."""
@@ -76,6 +83,7 @@ class Backbone:
     pool: str  # "cls" hoặc "mean" (TB có mặt nạ attention)
     prefix: str
     lr_encoder: float
+    files: tuple[str, ...] = SNAPSHOT_FILES  # mẫu file của snapshot cần tải
 
 
 BACKBONES = {
@@ -89,16 +97,32 @@ BACKBONES = {
         "query: ",
         2e-5,
     ),
+    # công thức của cache F2 / V3 (metadata model, revision, params của chúng): [CLS], không tiền tố
+    "bge_base": Backbone(
+        "bge_base_ft",
+        "BAAI/bge-base-en-v1.5",
+        "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+        "cls",
+        "",
+        5e-5,
+    ),
+    # revision này chỉ có pytorch_model.bin và tokenizer sentencepiece (spm.model)
+    "deberta_v3_base": Backbone(
+        "deberta_v3_base_ft",
+        "microsoft/deberta-v3-base",
+        "8ccc9b6f36199bec6961081d44eb72fb3f7353f3",
+        "cls",
+        "",
+        5e-5,
+        ("*.json", "spm.model", "pytorch_model.bin"),
+    ),
 }
-
-# chỉ tải phần transformers cần (repo e5 còn có onnx, openvino, pytorch_model.bin: vài GB không dùng)
-SNAPSHOT_FILES = ["*.json", "*.txt", "model.safetensors"]
 
 
 def download(backbone: Backbone) -> str:
     """Thư mục snapshot HF của `backbone` ở đúng revision ghim."""
     return snapshot_download(
-        backbone.model, revision=backbone.revision, allow_patterns=SNAPSHOT_FILES
+        backbone.model, revision=backbone.revision, allow_patterns=list(backbone.files)
     )
 
 
@@ -116,7 +140,11 @@ class TitleOrdinalModel:
     ) -> None:
         self.device, self.titles, self.labels, self.backbone = device, titles, labels, backbone
         self.tok = AutoTokenizer.from_pretrained(snapshot)
-        self.enc = AutoModel.from_pretrained(snapshot, add_pooling_layer=False).to(device)
+        # chỉ họ BERT có tầng pooler (không dùng) để bỏ; DeBERTa không nhận tham số này
+        no_pooler = AutoConfig.from_pretrained(snapshot).model_type == "bert"
+        extra = {"add_pooling_layer": False} if no_pooler else {}
+        # float32 như bản V3 gốc: transformers 5 nạp theo dtype của config (DeBERTa-v3 ghi float16)
+        self.enc = AutoModel.from_pretrained(snapshot, dtype=torch.float32, **extra).to(device)
         self.init_state = {k: v.clone() for k, v in self.enc.state_dict().items()}
         self.head = torch.nn.Linear(self.enc.config.hidden_size, N_THRESHOLDS).to(device)
         self.drop = torch.nn.Dropout(DROPOUT)
