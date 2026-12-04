@@ -133,3 +133,26 @@ def test_preparation_can_retry_after_missing_cache_and_hold_out_all_early_rows(
     assert json.loads((out / "prepared.json").read_text())["cohort"] == "early"
     assert pd.read_csv(out / "holdout_ids.csv")["id"].tolist() == list(range(700, 713, 2))
     assert (pd.read_csv(out / "data" / "raw" / "train.csv")["id"] >= 713).all()
+
+
+def test_rerun_after_failed_pipeline_keeps_earlier_logs(tmp_path, monkeypatch):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("outer_validation_under_test", PUT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    out = tmp_path / "outer"
+    (out / "artifacts").mkdir(parents=True)
+    (out / "pipeline.log").write_text("second attempt failed\n")
+    (out / "pipeline.failed-1.log").write_text("first attempt failed\n")
+
+    def fake_run(cmd, env, stdout, stderr, check):
+        stdout.write("Calibrated Private-Target Config: beta=0.25, keep_ratio=0.56\n")
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(module.subprocess, "run", fake_run)
+    monkeypatch.setattr(module, "KEEP_OVERRIDE", None)
+    assert module._predict(out) == (0.25, 0.56)
+    assert (out / "pipeline.failed-1.log").read_text() == "first attempt failed\n"
+    assert (out / "pipeline.failed-2.log").read_text() == "second attempt failed\n"
+    assert "beta=0.25" in (out / "pipeline.log").read_text()

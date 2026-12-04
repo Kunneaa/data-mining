@@ -236,6 +236,12 @@ def _predict(out: Path) -> tuple[float, float]:
         MPLBACKEND="Agg",
     )
     log = out / "pipeline.log"
+    # A previous attempt failed: keep its log for diagnosis instead of overwriting it.
+    if log.exists():
+        attempt = 1
+        while (out / f"pipeline.failed-{attempt}.log").exists():
+            attempt += 1
+        log.rename(out / f"pipeline.failed-{attempt}.log")
     with log.open("w") as stream:
         res = subprocess.run(
             [sys.executable, "-m", "paper_priority.app.main"],
