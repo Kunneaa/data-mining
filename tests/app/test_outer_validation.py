@@ -156,3 +156,48 @@ def test_rerun_after_failed_pipeline_keeps_earlier_logs(tmp_path, monkeypatch):
     assert (out / "pipeline.failed-1.log").read_text() == "first attempt failed\n"
     assert (out / "pipeline.failed-2.log").read_text() == "second attempt failed\n"
     assert "beta=0.25" in (out / "pipeline.log").read_text()
+
+
+def test_train_fraction_keeps_holdout_and_nested_stratified_training_subset(toy_raw_dir, tmp_path):
+    papers = pd.read_csv(toy_raw_dir / "train.csv")
+    caches = tmp_path / "source-cache"
+    _make_caches(caches, papers)
+    full = tmp_path / "full"
+    assert _run(toy_raw_dir, caches, full, "--prepare-only").returncode == 0
+    held = full / "holdout_ids.csv"
+    staged = {}
+    for fraction in ("0.5", "0.7"):
+        out = tmp_path / fraction
+        args = ["--holdout-ids", str(held), "--train-fraction", fraction]
+        done = _run(toy_raw_dir, caches, out, *args, *(["--prepare-only"] * (fraction == "0.7")))
+        assert done.returncode == 0, done.stderr
+        assert (out / "holdout_ids.csv").read_bytes() == held.read_bytes()
+        staged[fraction] = pd.read_csv(out / "data" / "raw" / "train.csv")
+        prepared = json.loads((out / "prepared.json").read_text())
+        assert prepared["train_fraction"] == float(fraction)
+        assert prepared["n_train"] == len(staged[fraction])
+        rows = np.sort(np.append(staged[fraction]["id"], pd.read_csv(held)["id"]))
+        with np.load(out / "artifacts" / "title_embeddings_cache.npz") as cache:
+            np.testing.assert_array_equal(cache["ids"], rows)
+    remaining = pd.read_csv(full / "data" / "raw" / "train.csv")
+    strata = ["venue", "Label"]
+    expected = np.maximum(1, np.floor(remaining.groupby(strata).size() * 0.5 + 0.5))
+    pd.testing.assert_series_equal(
+        staged["0.5"].groupby(strata).size(), expected.astype(int), check_names=False
+    )
+    assert staged["0.5"]["id"].isin(staged["0.7"]["id"]).all()
+    assert staged["0.7"]["id"].isin(remaining["id"]).all()
+    assert len(staged["0.5"]) < len(staged["0.7"]) < len(remaining)
+    metrics = json.loads((tmp_path / "0.5" / "holdout_metrics.json").read_text())
+    assert metrics["n_holdout"] == 20 and metrics["train_fraction"] == 0.5
+    for other in ([], ["--train-fraction", "0.5"]):
+        mixed = _run(toy_raw_dir, caches, tmp_path / "0.7", "--holdout-ids", str(held), *other)
+        assert mixed.returncode != 0
+        assert "Prepared cohort or embedding configuration differs" in mixed.stderr
+    whole = tmp_path / "whole"
+    args = ["--holdout-ids", str(held), "--train-fraction", "1", "--prepare-only"]
+    assert _run(toy_raw_dir, caches, whole, *args).returncode == 0
+    assert (whole / "prepared.json").read_bytes() == (full / "prepared.json").read_bytes()
+    invalid = _run(toy_raw_dir, caches, tmp_path / "bad", "--train-fraction", "0")
+    assert invalid.returncode != 0
+    assert "--train-fraction must be in (0, 1]" in invalid.stderr
