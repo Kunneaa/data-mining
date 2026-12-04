@@ -9,6 +9,8 @@ N59 (holdout dự trữ): --model bge_base / deberta_v3_base dựng lại cache 
 theo đúng công thức đã lưu trong metadata của chúng ([CLS], không tiền tố, LR encoder 5e-5); DeBERTa cần thêm
 --with sentencepiece --with protobuf.
 R58: --tapt-dir DIR tiếp tục tiền huấn luyện MLM BGE-small trên tiêu đề (không nhãn) rồi chạy công thức F.
+N60: thêm --tapt-corpus FILE (corpus.txt của scripts/fetch_dblp_titles.py) là DAPT: MLM trên tiêu đề corpus +
+train + test, DAPT_EPOCHS epoch (scripts/ft_tapt.py), khoá cache bge_small_ft_dapt.
 Dựng lại đúng các fold 3x5 của pipeline (training/stacking.py: RepeatedStratifiedKFold, seed pipeline, tầng
 venue + nhãn). Mỗi fold: chia hàng tham chiếu thành 5 phần theo nhãn, fine-tune 5 mô hình (mỗi mô hình học
 4 phần, dừng sớm theo BCE trên phần còn lại), dự đoán hàng đánh giá và hàng test bằng TB xác suất của 5 mô
@@ -33,8 +35,9 @@ from tempfile import NamedTemporaryFile
 import numpy as np
 import pandas as pd
 import torch
+from fetch_dblp_titles import dapt_titles
 from ft_references import REF_COUNT, fold_references, reference_order, title_groups
-from ft_tapt import TAPT_PARAMS, adapt, weights_sha256
+from ft_tapt import DAPT_EPOCHS, TAPT_EPOCHS, TAPT_PARAMS, adapt, weights_sha256
 from huggingface_hub import snapshot_download
 from sklearn.model_selection import RepeatedStratifiedKFold, StratifiedKFold
 from transformers import AutoConfig, AutoModel, AutoTokenizer
@@ -47,6 +50,9 @@ KEY, MODEL = "bge_small_ft", "BAAI/bge-small-en-v1.5"
 KNN_KEY = "bge_small_ft_knn"
 RETRIEVAL_KEY = "bge_small_ft_ref4"
 TAPT_KEY = "bge_small_ft_tapt"  # R58: BGE-small sau TAPT trên tiêu đề (scripts/ft_tapt.py)
+DAPT_KEY = (
+    "bge_small_ft_dapt"  # N60: như TAPT, thêm corpus tiêu đề DBLP (scripts/fetch_dblp_titles.py)
+)
 RETRIEVAL_MAX_LEN = 96
 KNN_NEIGHBORS, KNN_TEMPERATURE = 20, 0.1
 REVISION = "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
@@ -349,6 +355,7 @@ def build_model(
     use_retrieval: bool = False,
     backbone: Backbone = BACKBONES["bge_small"],
     tapt_dir: Path | None = None,
+    tapt_corpus: Path | None = None,
 ) -> tuple[TitleOrdinalModel, pd.DataFrame]:
     if (use_knn or use_retrieval or tapt_dir) and backbone.key != KEY:
         raise ValueError("K1, R42 and TAPT use the BGE-small backbone ([CLS], no prefix) only")
@@ -360,8 +367,12 @@ def build_model(
     )
     ids = full["id"].to_numpy()
     snapshot = download(backbone)
-    if tapt_dir:  # không nhãn: toàn bộ tiêu đề train + test
-        snapshot = str(adapt(snapshot, full["clean_title"].tolist(), tapt_dir, device))
+    if tapt_dir:  # không nhãn: toàn bộ tiêu đề train + test (DAPT: thêm corpus trước chúng)
+        titles, epochs, corpus_sha = full["clean_title"].tolist(), TAPT_EPOCHS, None
+        if tapt_corpus:
+            titles, info = dapt_titles(tapt_corpus, titles)
+            epochs, corpus_sha = DAPT_EPOCHS, info["sha256"]
+        snapshot = str(adapt(snapshot, titles, tapt_dir, device, epochs, corpus_sha))
     model_class = TitleOrdinalModel
     if use_knn:
         model_class = KnnTitleOrdinalModel
@@ -426,11 +437,18 @@ def parse_args() -> argparse.Namespace:
         type=Path,
         help="R58: TAPT the encoder into this directory (reused if present)",
     )
+    ap.add_argument(
+        "--tapt-corpus",
+        type=Path,
+        help="N60: DAPT, i.e. also MLM on these titles (corpus.txt); needs --tapt-dir",
+    )
     args = ap.parse_args()
+    if args.tapt_corpus is not None and args.tapt_dir is None:
+        ap.error("--tapt-corpus needs --tapt-dir")
     if args.tapt_dir is not None:
         if args.key is not None or args.model != "bge_small":
             ap.error("--tapt-dir needs --model bge_small and no other mode")
-        args.key = TAPT_KEY
+        args.key = DAPT_KEY if args.tapt_corpus is not None else TAPT_KEY
     elif args.key is None:
         args.key = BACKBONES[args.model].key
     elif args.model != "bge_small":
@@ -449,6 +467,8 @@ def cache_params(key: str) -> dict:
         }
     if key == TAPT_KEY:
         params |= {"tapt": TAPT_PARAMS}
+    if key == DAPT_KEY:
+        params |= {"tapt": TAPT_PARAMS | {"epochs": DAPT_EPOCHS}}
     if key == RETRIEVAL_KEY:
         params |= {
             "retrieval_conditioned": True,
@@ -472,6 +492,7 @@ def main() -> None:
         use_retrieval=key == RETRIEVAL_KEY,
         backbone=backbone,
         tapt_dir=args.tapt_dir,
+        tapt_corpus=args.tapt_corpus,
     )
     ids = full["id"].to_numpy()
     train_idx, test_idx, folds = training_folds(full)
@@ -482,6 +503,8 @@ def main() -> None:
     if args.tapt_dir:
         tapt_sha = weights_sha256(args.tapt_dir)
         params["tapt"] = params["tapt"] | {"weights_sha256": tapt_sha}
+        if args.tapt_corpus:
+            params["dapt_corpus"] = dapt_titles(args.tapt_corpus, full["clean_title"].tolist())[1]
         part_hash = hashlib.sha256(f"{target_hash}:{tapt_sha}".encode()).hexdigest()
 
     parts = out.with_suffix(".parts")
