@@ -101,56 +101,36 @@ PAPER_PRIORITY_REPORTS_DIR=$(mktemp -d) uv run --env-file configs/e5ext-keep056.
 - Checked from a clean clone of `main` on GitHub (commit `c973df7`) on 2026-11-26: with the three Kaggle files in `data/raw/` and a fresh `uv sync`, the checks of §8 pass and all seven files then present are reproduced byte for byte, both with `PYTHONHASHSEED=0` and with the commands above as written (no fixed hash seed; rerun at `635cf0d`). The two F files read the committed cache of the fine-tuned block, which cannot itself be rebuilt bit for bit (§6).
 - Earlier Kaggle submissions (2026-11-18: `Submission.csv` 0.61467, `Submission.csv` 0.60279, `submission_keep100_nofm.csv` 0.60002 Public) came from code versions that are no longer in the repository and are not selected. The Public score (298 papers) is feedback only: it was not used to tune the pipeline or to choose the final set, which was fixed before the new files were scored (REPORT §5.2.2).
 
-**Archived submissions for Public observation (2026-11-29).** The order was fixed before scoring, and Kaggle download hashes match the preserved files. The three already-selected Private submissions remained selected.
+**Public-observation uploads (2026-11-29 to 2026-12-14).** After the final set was chosen, the remaining daily quota was used for files that failed the acceptance rule or were never screened, uploaded in an order fixed before any of their scores was seen (`~/Backups/data-mining/kaggle-queue-2026-11-29/`, `…/kaggle-queue-2026-12-03/order.tsv`). From 2026-12-03 this is an exception, requested by the owner, to the repository rule of uploading only accepted candidates (`docs/dev-guide.md`): a detached runner uploads three files per UTC day, skips files already on Kaggle by the SHA-256 prefix in the description, and rebuilds a Public-versus-CV table (`scoreboard.md`) after each round. Kaggle marked every file `COMPLETE`, and each SHA-256 below matches the queue manifest and the downloaded file. The archived files of 2026-11-29 and 2026-11-30 are in `reports/submissions/`; the others stay in the local queue backup, except AVG3, committed to `reports/submissions/` on 2026-12-07 (first table of this section). Public scores did not change the final selection; across the eight F-family files uploaded by 2026-12-02 they span 0.66357–0.66708 (mean 0.66498, sd 0.00116), and the 2026-12-01 leaderboard snapshot placed the team 15/35 at 0.66577 (rank 3: 0.67610).
 
-| Archived CSV | Configuration | Kaggle ID | Public | SHA-256 |
-|---|---|---|---|---|
-| `2026-11-29-k3-s42.csv` | K3 seed 42, F + Qwen | 59088212 | 0.66136 | `181edb123701f5bc51c2b94f3c724bb8df36bf3d1a25c7a3f9235f355e445703` |
-| `2026-11-29-v3-s44.csv` | V3 seed 44, F + DeBERTa | 59088216 | 0.66110 | `265817f841dc310973ed450cd7a6553f80eab4e167bc1c5b246a6fef53c64e68` |
-| `2026-11-29-k1-s42.csv` | K1 seed 42, k-NN calibrated F | 59088219 | 0.66357 | `7c3e001d912720d7c3768dea22554bf847ef56e755e5d650f8d852e4970af8a3` |
+| Uploaded | File | Variant | Kaggle ID | Public | SHA-256 |
+|---|---|---|---:|---:|---|
+| 2026-11-29 | `2026-11-29-k3-s42.csv` | K3 seed 42, F + Qwen | 59088212 | 0.66136 | `181edb123701f5bc51c2b94f3c724bb8df36bf3d1a25c7a3f9235f355e445703` |
+| 2026-11-29 | `2026-11-29-v3-s44.csv` | V3 seed 44, F + DeBERTa | 59088216 | 0.66110 | `265817f841dc310973ed450cd7a6553f80eab4e167bc1c5b246a6fef53c64e68` |
+| 2026-11-29 | `2026-11-29-k1-s42.csv` | K1 seed 42, k-NN calibrated F | 59088219 | 0.66357 | `7c3e001d912720d7c3768dea22554bf847ef56e755e5d650f8d852e4970af8a3` |
+| 2026-11-30 | `2026-11-29-k2-s42.csv` | K2 seed 42, F + three DOI metadata blocks | 59131515 | 0.66374 | `25a42a8a71dfb6d33e01498f9159b6f8a496e3db93b775d158746cbdfcb31f9a` |
+| 2026-11-30 | `2026-11-29-v1-s44.csv` | V1 seed 44, venue-prefixed fine-tuned title encoder | 59131561 | 0.65816 | `60e39de3e348d14979b70274fc25bb0120d8384accf874fcaa3a8a701695721b` |
+| 2026-11-30 | `2026-11-29-v4-s44.csv` | V4 seed 44, F + preceding-paper content score | 59131630 | 0.66509 | `bc79410fffb5d6bfa40cb46461c70b309bdc373398854454bc6ef01bad860590` |
+| 2026-12-01 | `2026-11-29-v2-s44.csv` | V2 seed 44, F + Level-1 TabPFN v2 | 59193514 | 0.65640 | `1d58281f02d8ce22fbd17082ef3018858dd8c596f067590dfb0f6199a37cdd92` |
+| 2026-12-01 | `2026-11-29-f44-s44.csv` | F seed 44, keep 0.56 | 59193559 | 0.66577 | `cc0799e67c71735979156df7fcb59039383ab4515510402824413e09e45c0b26` |
+| 2026-12-01 | `2026-11-29-replay-f43-s43.csv` | F seed 43, keep 0.56 | 59193607 | 0.66571 | `3d2a33b2eb25b983c25cfd6d93e702b4f8fe4749182ad73237865b5160cab9eb` |
+| 2026-12-02 | `2026-11-29-replay-f2-s42.csv` | F2 seed 42, F + fine-tuned `bge-base` | 59244958 | 0.66708 | `dc021d8e694c6b3fa6a253c335add21ac8239ed8ec383f34466014114b59ed51` |
+| 2026-12-02 | `2026-11-29-replay-f3-s42.csv` | F3 seed 42, F2 + three more fine-tuned encoders | 59245010 | 0.66470 | `02ad61097df9722fcdd242235b3dbf4a79397baafe42fe479506f39b0817b620` |
+| 2026-12-02 | `2026-12-03-r42-s42.csv` | R42 seed 42 (failed screen) | 59272419 | 0.66448 | `8a957f376f076ec86dec925277f660b45236f980b3c3b9e22e3398577dffb121` |
+| 2026-12-03 | `2026-12-03-f-bb-s42.csv` | F with fine-tuned `bge-base` in place of BGE-small, seed 42 (failed) | 59276255 | 0.66197 | `7f6e0b43aff9813da7a09c9399701cf9438352a9d29a5132dae53231067ae590` |
+| 2026-12-03 | `2026-12-03-f-db-s42.csv` | F with fine-tuned DeBERTa-v3 in place of BGE-small, seed 42 (failed) | 59287617 | 0.66869 | `e3ce5767de501c963f30c1d3c7e78f2942393744946ac40eb1e344778aaf90d9` |
+| 2026-12-03 | `2026-12-03-r43-s42.csv` | R43 seed 42 (failed screen) | 59287620 | 0.66410 | `8339d4df61945bef33c9a8dd94549342d36861d3ed56e6948d0295965eef7feb` |
+| 2026-12-04 | `2026-12-03-f-avg3-s42.csv` | AVG3 seed 42, F with the mean of three fine-tuned encoders (failed pool screen; **final set** after the reserve-cohort rule) | **59323710** | **0.66310** | `d1b70e2c9e8fb602008ae47eae4af1a56f618487f106a083df1e77b0d2085c3d` |
+| 2026-12-04 | `2026-12-03-f-tapt-s42.csv` | F with task-adaptive pre-trained BGE-small, seed 42 (failed) | 59323780 | 0.65288 | `cddb7556b94fc17d522ba7651fcfa7881f878e74a029a2a9749aeb4986d21b82` |
+| 2026-12-04 | `2026-12-03-r45-s42.csv` | R45 seed 42 (failed screen) | 59323877 | 0.66574 | `58293742738e317683e43a3d857b3d7d53495bd34c4458cf11ca9e634784cbd0` |
+| 2026-12-05 | `2026-12-03-f-bb-s43.csv` | F with fine-tuned `bge-base` in place of BGE-small, seed 43 (failed) | 59367601 | 0.66181 | `5b25d2f16bf64574b68e1cb9fc5f60083dbd25a010a6999954b4b57e50c67cd2` |
+| 2026-12-05 | `2026-12-03-f-db-s43.csv` | F with fine-tuned DeBERTa-v3 in place of BGE-small, seed 43 (failed) | 59367648 | 0.66545 | `851a22bac67b6e8ad6113538a1d10974b407651cbd1f01a754b792527567c6da` |
+| 2026-12-05 | `2026-12-03-r49-s42.csv` | R49 seed 42 (failed screen) | 59367693 | 0.66449 | `28f62716673102e0599d5b7da38cbc5a0460a289da364e186203db09f4e75a53` |
+| 2026-12-07 | `2026-12-03-r50-s42.csv` | R50 seed 42 (failed screen) | 59478260 | 0.66748 | `972b70db6c3347a84ef83075148ebcb69dab18c735cd2580c2650638c8d5a99c` |
+| 2026-12-07 | `2026-12-03-v1-s42.csv` | V1 seed 42 (failed screen) | 59478326 | 0.66324 | `0bd5f8183ea9ff937fc63684b1562b8c88de1689db16e672ac1a4a2dfc804cbe` |
+| 2026-12-07 | `2026-12-03-f-ems-s42.csv` | R55 seed 42, F with the metric-expectation set size (`PAPER_PRIORITY_SELECT=ems`; failed screen) | 59478375 | 0.66253 | `9602034cf7592102d22d4558075d9a01e9e619df4ac5e26eec94a4d4b6257b34` |
 
-**Archived submissions for Public observation (2026-11-30).** K2, V1 and V4 were uploaded in the preregistered queue order. Each archive matches the file downloaded from Kaggle.
-
-| Archived CSV | Configuration | Kaggle ID | Public | SHA-256 |
-|---|---|---|---|---|
-| `2026-11-29-k2-s42.csv` | K2 seed 42, F + three DOI metadata blocks | 59131515 | 0.66374 | `25a42a8a71dfb6d33e01498f9159b6f8a496e3db93b775d158746cbdfcb31f9a` |
-| `2026-11-29-v1-s44.csv` | V1 seed 44, venue-prefixed fine-tuned title encoder | 59131561 | 0.65816 | `60e39de3e348d14979b70274fc25bb0120d8384accf874fcaa3a8a701695721b` |
-| `2026-11-29-v4-s44.csv` | V4 seed 44, F + preceding-paper content score | 59131630 | 0.66509 | `bc79410fffb5d6bfa40cb46461c70b309bdc373398854454bc6ef01bad860590` |
-
-**Public-observation submissions (2026-12-01).** These were uploaded in the pre-locked queue order. Kaggle marked each `COMPLETE`; downloaded files matched both the byte SHA-256 and the ordered-priority fingerprint. The selected Private set remained `58546335`, `58870182`, `58878143`. The exact CSVs remain in the local queue backup; the protected `reports/submissions/` directory was left unchanged.
-
-| Queue CSV | Variant | Kaggle ID | Public | SHA-256 |
-|---|---|---:|---:|---|
-| `2026-11-29-v2-s44.csv` | V2 seed 44, F + Level-1 TabPFN v2 | 59193514 | 0.65640 | `1d58281f02d8ce22fbd17082ef3018858dd8c596f067590dfb0f6199a37cdd92` |
-| `2026-11-29-f44-s44.csv` | F seed 44, keep 0.56 | 59193559 | 0.66577 | `cc0799e67c71735979156df7fcb59039383ab4515510402824413e09e45c0b26` |
-| `2026-11-29-replay-f43-s43.csv` | F seed 43, keep 0.56 | 59193607 | 0.66571 | `3d2a33b2eb25b983c25cfd6d93e702b4f8fe4749182ad73237865b5160cab9eb` |
-
-**Public-observation submissions (2026-12-02).** The last two queue files were uploaded in the pre-locked order after the quota reset. Kaggle marked each `COMPLETE`; the local SHA-256 of each file matches the queue manifest. Both candidates failed the Private acceptance rule and are not part of the final set; at that date the selected Private set remained `58546335`, `58870182`, `58878143`.
-
-| Queue CSV | Variant | Kaggle ID | Public | SHA-256 |
-|---|---|---:|---:|---|
-| `2026-11-29-replay-f2-s42.csv` | F2 seed 42, F + fine-tuned `bge-base` | 59244958 | 0.66708 | `dc021d8e694c6b3fa6a253c335add21ac8239ed8ec383f34466014114b59ed51` |
-| `2026-11-29-replay-f3-s42.csv` | F3 seed 42, F2 + three more fine-tuned encoders | 59245010 | 0.66470 | `02ad61097df9722fcdd242235b3dbf4a79397baafe42fe479506f39b0817b620` |
-
-The fixed queue is now empty. Across the eight F-family files the Public score spans 0.66357–0.66708 (mean 0.66498, sd 0.00116 across configurations on the same Public split). The 2026-12-01 leaderboard snapshot places the team 15/35 at 0.66577; rank 3 is 0.67610 (gap 0.01033). Public scores did not change the final selection.
-
-**Public-observation campaign (2026-12-03 to 2026-12-14).** At the owner's request the remaining daily quota is used for observation files, an exception to the repository rule of uploading only accepted candidates (`docs/dev-guide.md`). The order is fixed before scores are seen (`~/Backups/data-mining/kaggle-queue-2026-12-03/order.tsv`); a detached runner uploads three files per UTC day, skips files already on Kaggle by the SHA-256 prefix in the description, and rebuilds a Public-versus-CV table (`scoreboard.md`) after each round. Of these files only the mean of three fine-tuned encoders (AVG3) is selected for Private: it passed the rule registered before its run on a reserve cohort of 596 pool papers never used as a holdout (their labels did enter the pool screens, so this is not an independent replication; REPORT §5.2.2) and replaces the e5 + external file `58546335`. The final set chosen under the rule is `58870182`, `58878143`, `59323710` (the selection on Kaggle is changed by the owner); AVG3's Public score arrived after the decision and was not used. The rule compared procedures recalibrated on the cohort (AVG3 there: `beta = 0.25`, `keep = 0.56`), not the submitted file itself. AVG3 is F with the fine-tuned block replaced by the mean of `P(y > k)` from the BGE-small, `bge-base` and DeBERTa-v3 caches (`scripts/average_ft_caches.py`; `PAPER_PRIORITY_FT_BLOCK=ft_avg3`, calibrated `beta = 0`, `keep = 0.54`, 322 recommended). The three source caches were built outside the repository with `scripts/build_ft_title_oof.py --model bge_small|bge_base|deberta_v3_base`; a rebuilt cache is not bit-identical (GPU fine-tuning). The file and the three caches have been committed since 2026-12-07 (`configs/e5-avg3.env`, table above), and the file is rebuilt from them byte for byte.
-
-| Queue CSV | Variant | Kaggle ID | Public | SHA-256 |
-|---|---|---:|---:|---|
-| `2026-12-03-r42-s42.csv` | R42 seed 42 (failed screen) | 59272419 | 0.66448 | `8a957f376f076ec86dec925277f660b45236f980b3c3b9e22e3398577dffb121` |
-| `2026-12-03-f-bb-s42.csv` | F with fine-tuned `bge-base` in place of BGE-small, seed 42 (failed) | 59276255 | 0.66197 | `7f6e0b43aff9813da7a09c9399701cf9438352a9d29a5132dae53231067ae590` |
-| `2026-12-03-f-db-s42.csv` | F with fine-tuned DeBERTa-v3 in place of BGE-small, seed 42 (failed) | 59287617 | 0.66869 | `e3ce5767de501c963f30c1d3c7e78f2942393744946ac40eb1e344778aaf90d9` |
-| `2026-12-03-r43-s42.csv` | R43 seed 42 (failed screen) | 59287620 | 0.66410 | `8339d4df61945bef33c9a8dd94549342d36861d3ed56e6948d0295965eef7feb` |
-| `2026-12-03-f-avg3-s42.csv` | AVG3 seed 42, F with the mean of three fine-tuned encoders (failed pool screen; **final set** after the reserve-cohort rule) | **59323710** | **0.66310** | `d1b70e2c9e8fb602008ae47eae4af1a56f618487f106a083df1e77b0d2085c3d` |
-| `2026-12-03-f-tapt-s42.csv` | F with task-adaptive pre-trained BGE-small, seed 42 (failed) | 59323780 | 0.65288 | `cddb7556b94fc17d522ba7651fcfa7881f878e74a029a2a9749aeb4986d21b82` |
-| `2026-12-03-r45-s42.csv` | R45 seed 42 (failed screen) | 59323877 | 0.66574 | `58293742738e317683e43a3d857b3d7d53495bd34c4458cf11ca9e634784cbd0` |
-| `2026-12-03-f-bb-s43.csv` | F with fine-tuned `bge-base` in place of BGE-small, seed 43 (failed) | 59367601 | 0.66181 | `5b25d2f16bf64574b68e1cb9fc5f60083dbd25a010a6999954b4b57e50c67cd2` |
-| `2026-12-03-f-db-s43.csv` | F with fine-tuned DeBERTa-v3 in place of BGE-small, seed 43 (failed) | 59367648 | 0.66545 | `851a22bac67b6e8ad6113538a1d10974b407651cbd1f01a754b792527567c6da` |
-| `2026-12-03-r49-s42.csv` | R49 seed 42 (failed screen) | 59367693 | 0.66449 | `28f62716673102e0599d5b7da38cbc5a0460a289da364e186203db09f4e75a53` |
-| `2026-12-03-r50-s42.csv` | R50 seed 42 (failed screen) | 59478260 | 0.66748 | `972b70db6c3347a84ef83075148ebcb69dab18c735cd2580c2650638c8d5a99c` |
-| `2026-12-03-v1-s42.csv` | V1 seed 42 (failed screen) | 59478326 | 0.66324 | `0bd5f8183ea9ff937fc63684b1562b8c88de1689db16e672ac1a4a2dfc804cbe` |
-| `2026-12-03-f-ems-s42.csv` | R55 seed 42, F with the metric-expectation set size (`PAPER_PRIORITY_SELECT=ems`; failed screen) | 59478375 | 0.66253 | `9602034cf7592102d22d4558075d9a01e9e619df4ac5e26eec94a4d4b6257b34` |
+**AVG3 in the final set.** Of these files only AVG3, the mean of three fine-tuned encoders, is selected for Private. It failed the pool screen but passed a rule registered before its run on a reserve cohort of 596 pool papers never used as a holdout (their labels did enter the pool screens, so this is not an independent replication; REPORT §5.2.2), and on 2026-12-04 it replaced the e5 + external file `58546335`; its Public score arrived after the decision and was not used. The rule compared procedures recalibrated on the cohort (AVG3 there: `beta = 0.25`, `keep = 0.56`), not the submitted file. AVG3 is F with the fine-tuned block replaced by the mean of `P(y > k)` from the BGE-small, `bge-base` and DeBERTa-v3 caches (`scripts/average_ft_caches.py`; `PAPER_PRIORITY_FT_BLOCK=ft_avg3`, calibrated `beta = 0`, `keep = 0.54`, 322 recommended). The source caches were built outside the project environment with `scripts/build_ft_title_oof.py --model bge_small|bge_base|deberta_v3_base`, and a rebuilt cache is not bit-identical (GPU fine-tuning); the file and the three caches have been committed since 2026-12-07, and the file is rebuilt from them byte for byte.
 
 ## 6. Local validation (expected results)
 
