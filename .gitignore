@@ -26,6 +26,11 @@ artifacts/*
 !artifacts/title_emb_qwen3e_4b_t.npz
 # ADR-0008: cache dự đoán của encoder fine-tune trong fold, seed 42 (configs/e5-bgeft.env)
 !artifacts/title_ft_bge_small_ft_s42.npz
+# ADR-0008 (cùng loại): ba cache của bài final AVG3 seed 42 (configs/e5-avg3.env, REPORT §5.2.2); ft_avg3 = TB của
+# bge_small_ft, bge_base_ft, deberta_v3_base_ft (scripts/average_ft_caches.py dựng lại đúng ids/fold/pred)
+!artifacts/title_ft_bge_base_ft_s42.npz
+!artifacts/title_ft_deberta_v3_base_ft_s42.npz
+!artifacts/title_ft_ft_avg3_s42.npz
 !artifacts/external/
 artifacts/external/*
 !artifacts/external/s2_specter2.npz

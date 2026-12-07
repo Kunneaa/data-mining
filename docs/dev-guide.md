@@ -28,7 +28,7 @@ uv run pytest                             # test (gate: --cov --cov-fail-under=9
 uv run ruff check . && uv run ruff format --check .
 uv run lint-imports                       # luật kiến trúc
 uv run python scripts/check_structure.py  # luật cấu trúc (đọc .devvault.toml)
-GOLDEN_RAW=$HOME/Backups/data-mining/golden-raw bash tests/golden/run_goldens.sh . "${TMPDIR:-/tmp}/data-mining-golden" check   # golden 7 cấu hình nộp (~20 phút), KHOP/LECH
+GOLDEN_RAW=$HOME/Backups/data-mining/golden-raw bash tests/golden/run_goldens.sh . "${TMPDIR:-/tmp}/data-mining-golden" check   # golden 8 cấu hình nộp (~23 phút), KHOP/LECH
 uvx --with six kaggle competitions submissions assignment-data-mining-261   # bài đã nộp + điểm Public
 uvx --with six kaggle competitions submit assignment-data-mining-261 -f <file.csv> -m "<mô tả>" --wait   # nộp, chờ điểm
 ```
