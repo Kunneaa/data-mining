@@ -132,6 +132,11 @@ def download(backbone: Backbone) -> str:
     )
 
 
+def _cpu_copy(module: torch.nn.Module) -> dict[str, torch.Tensor]:
+    """Bản sao trọng số trên CPU (giá trị y hệt; `load_state_dict` chép lại về thiết bị của mô hình)."""
+    return {k: v.detach().to("cpu", copy=True) for k, v in module.state_dict().items()}
+
+
 class TitleOrdinalModel:
     """Encoder + đầu ra tuyến tính 4 ngưỡng trên vector gộp của backbone; `fit` bắt đầu lại từ trọng số pretrained."""
 
@@ -151,7 +156,7 @@ class TitleOrdinalModel:
         extra = {"add_pooling_layer": False} if no_pooler else {}
         # float32 như bản V3 gốc: transformers 5 nạp theo dtype của config (DeBERTa-v3 ghi float16)
         self.enc = AutoModel.from_pretrained(snapshot, dtype=torch.float32, **extra).to(device)
-        self.init_state = {k: v.clone() for k, v in self.enc.state_dict().items()}
+        self.init_state = _cpu_copy(self.enc)
         self.head = torch.nn.Linear(self.enc.config.hidden_size, N_THRESHOLDS).to(device)
         self.drop = torch.nn.Dropout(DROPOUT)
         # nhãn NaN (hàng test) cho mục tiêu 0 và không bao giờ được đưa vào fit
@@ -241,16 +246,16 @@ class TitleOrdinalModel:
             val_loss = self.loss(val)
             if val_loss < best_loss:
                 best_loss, best_epoch, bad = val_loss, epoch, 0
-                best_state = (
-                    {k: v.clone() for k, v in self.enc.state_dict().items()},
-                    {k: v.clone() for k, v in self.head.state_dict().items()},
-                )
+                best_state = (_cpu_copy(self.enc), _cpu_copy(self.head))
             else:
                 bad += 1
                 if bad >= PATIENCE:
                     break
         self.enc.load_state_dict(best_state[0])
         self.head.load_state_dict(best_state[1])
+        del opt, sched, best_state
+        if self.device == "mps":  # trả bộ nhớ đệm MPS giữa các lần fit (e5-large, R56)
+            torch.mps.empty_cache()
         return best_epoch, best_loss
 
 
