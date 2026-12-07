@@ -144,6 +144,12 @@ The fixed queue is now empty. Across the eight F-family files the Public score s
 | `2026-12-03-f-avg3-s42.csv` | AVG3 seed 42, F with the mean of three fine-tuned encoders (failed pool screen; **final set** after the reserve-cohort rule) | **59323710** | **0.66310** | `d1b70e2c9e8fb602008ae47eae4af1a56f618487f106a083df1e77b0d2085c3d` |
 | `2026-12-03-f-tapt-s42.csv` | F with task-adaptive pre-trained BGE-small, seed 42 (failed) | 59323780 | 0.65288 | `cddb7556b94fc17d522ba7651fcfa7881f878e74a029a2a9749aeb4986d21b82` |
 | `2026-12-03-r45-s42.csv` | R45 seed 42 (failed screen) | 59323877 | 0.66574 | `58293742738e317683e43a3d857b3d7d53495bd34c4458cf11ca9e634784cbd0` |
+| `2026-12-03-f-bb-s43.csv` | F with fine-tuned `bge-base` in place of BGE-small, seed 43 (failed) | 59367601 | 0.66181 | `5b25d2f16bf64574b68e1cb9fc5f60083dbd25a010a6999954b4b57e50c67cd2` |
+| `2026-12-03-f-db-s43.csv` | F with fine-tuned DeBERTa-v3 in place of BGE-small, seed 43 (failed) | 59367648 | 0.66545 | `851a22bac67b6e8ad6113538a1d10974b407651cbd1f01a754b792527567c6da` |
+| `2026-12-03-r49-s42.csv` | R49 seed 42 (failed screen) | 59367693 | 0.66449 | `28f62716673102e0599d5b7da38cbc5a0460a289da364e186203db09f4e75a53` |
+| `2026-12-03-r50-s42.csv` | R50 seed 42 (failed screen) | 59478260 | 0.66748 | `972b70db6c3347a84ef83075148ebcb69dab18c735cd2580c2650638c8d5a99c` |
+| `2026-12-03-v1-s42.csv` | V1 seed 42 (failed screen) | 59478326 | 0.66324 | `0bd5f8183ea9ff937fc63684b1562b8c88de1689db16e672ac1a4a2dfc804cbe` |
+| `2026-12-03-f-ems-s42.csv` | R55 seed 42, F with the metric-expectation set size (`PAPER_PRIORITY_SELECT=ems`; failed screen) | 59478375 | 0.66253 | `9602034cf7592102d22d4558075d9a01e9e619df4ac5e26eec94a4d4b6257b34` |
 
 ## 6. Local validation (expected results)
 
