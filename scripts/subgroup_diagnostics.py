@@ -1,7 +1,11 @@
 """Chẩn đoán theo nhóm con và theo venue từ OOF của pool id >= 713 (REPORT §5.3).
 
 Đọc `oof_pool.csv` + `analysis_meta.json` (pipeline ghi khi chạy với PAPER_PRIORITY_ANALYSIS=1) và nhãn
-từ data/raw; ghi 3 bảng vào cùng thư mục bảng (PAPER_PRIORITY_REPORTS_DIR/tables):
+từ data/raw; ghi 5 bảng vào cùng thư mục bảng (PAPER_PRIORITY_REPORTS_DIR/tables):
+- label_levels.csv: theo từng mức nhãn 1..5 — số bài, tỷ lệ được giữ, P(y>1) dự đoán trung bình, và AUC tách
+  mức đó khỏi nhãn 1 (lỗi loại bài dồn vào ranh giới nhãn nào).
+- exclusion_oracle.csv: điểm cuộc thi trên cả pool khi quyết định giữ/loại đúng nhãn ở ranh giới 1↔2
+  (nhãn 1 loại, nhãn 2 giữ, còn lại như bài nộp) và khi đúng hết (giữ đúng các bài y > 1); thứ tự giữ nguyên.
 - subgroups.csv: theo venue, năm, độ dài tiêu đề, có tác giả — AUC(y>1), điểm cuộc thi trong nhóm,
   số bài đáng đọc bị loại, số bài nhãn 1 được giữ.
 - venue_calibration.csv: venue còn thông tin về "đáng đọc" khi đã biết điểm chọn không (LR test), và
@@ -88,6 +92,44 @@ def subgroup_table(pool: pd.DataFrame) -> pd.DataFrame:
                     "label1_kept": int(((y[m] == 1) & kept[m]).sum()),
                 }
             )
+    return pd.DataFrame(rows).round(4)
+
+
+def label_level_table(pool: pd.DataFrame) -> pd.DataFrame:
+    """Theo mức nhãn: bài được giữ, P(y>1) dự đoán, và AUC của `pred_worth` giữa mức đó và nhãn 1."""
+    y, kept = pool["Label"].to_numpy(), pool["kept"].to_numpy() == 1
+    worth = pool["pred_worth"].to_numpy()
+    rows = []
+    for level in sorted(set(y)):
+        m = y == level
+        pair = m | (y == 1)
+        rows.append(
+            {
+                "label": int(level),
+                "n": int(m.sum()),
+                "kept": kept[m].mean(),
+                "mean_pred_worth": worth[m].mean(),
+                "auc_vs_label1": roc_auc_score(y[pair] > 1, worth[pair]) if level > 1 else np.nan,
+                "excluded": int((m & ~kept).sum()),
+            }
+        )
+    return pd.DataFrame(rows).round(4)
+
+
+def exclusion_oracle(pool: pd.DataFrame) -> pd.DataFrame:
+    """Điểm khi sửa đúng quyết định giữ/loại ở ranh giới nhãn 1↔2, hoặc ở mọi bài; thứ tự theo `pred_gain`."""
+    y, kept = pool["Label"].to_numpy(), pool["kept"].to_numpy() == 1
+    ids = pool["id"].to_numpy()
+    low = (y == 1) | (y == 2)
+    policies = {
+        "submitted": kept,
+        "oracle 1 vs 2": np.where(low, y == 2, kept),
+        "oracle exclusion": y > 1,
+    }
+    rows = []
+    for name, keep in policies.items():
+        score, q, r = compute_competition_metric(y, priority(pool, keep), ids)
+        rows.append({"policy": name, "score": score, "q": q, "r": r, "kept": keep.mean()})
     return pd.DataFrame(rows).round(4)
 
 
@@ -204,6 +246,8 @@ def main() -> None:
     out = Path(TABLES_DIR)
     tables = {
         "subgroups.csv": subgroup_table(pool),
+        "label_levels.csv": label_level_table(pool),
+        "exclusion_oracle.csv": exclusion_oracle(pool),
         "venue_calibration.csv": venue_calibration(pool, meta["keep"]),
         "venue_models.csv": venue_models(train),
     }

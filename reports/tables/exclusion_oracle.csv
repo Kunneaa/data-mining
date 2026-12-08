@@ -1,0 +1,4 @@
+policy,score,q,r,kept
+submitted,0.6046,0.5084,0.7457,0.5592
+oracle 1 vs 2,0.6973,0.5673,0.9045,0.5373
+oracle exclusion,0.7234,0.5667,1.0,0.594
