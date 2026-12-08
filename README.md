@@ -2,6 +2,25 @@
 
 Reproducible Data Mining pipeline for the private Kaggle competition **Assignment Data Mining - 261** (*"Recommend what to read next: prioritize relevant papers while providing broad coverage of the papers"*). The full technical report is [`REPORT.md`](REPORT.md).
 
+## Reproduction checklist (course Rules §5)
+
+| Item | Where |
+|---|---|
+| Input data | The three Kaggle files in `data/raw/`, with their `sha256` (§3) |
+| Environment | `uv sync`: Python 3.14 and the versions locked in `uv.lock` (§4) |
+| Command | `uv run paper_priority` from the repository root writes `artifacts/submission.csv` (§5) |
+| Submitted files | Exact CSVs in `reports/submissions/`, one named configuration per file in `configs/`, expected `sha256` per file (§5) |
+| Local validation | Protocol and expected scores (§6) |
+| Hardware and run time | Apple M1 Pro, 10 cores, 32 GB RAM; about 2 min per run, 2–5 min with extra blocks (§4) |
+| Tests and checks | `uv run pytest` and the structure checks (§8) |
+
+```bash
+uv sync
+# put train.csv, Test.csv and Submission.csv from the competition Data tab into data/raw/
+uv run paper_priority
+shasum -a 256 artifacts/submission.csv   # 83492dcd… (default pipeline, §5)
+```
+
 ---
 
 ## 1. Task and metric
@@ -38,6 +57,7 @@ artifacts/                    # submission.csv (generated) + committed embedding
                               # artifacts/external/: DOI-metadata caches
 reports/tables/ reports/figures/   # tables and figures used by REPORT.md
 reports/submissions/          # exact CSV files submitted to Kaggle
+docs/                         # dev-guide.md (repository rules), public-observations.md (Public-only uploads)
 tests/                        # pytest, one folder per module
 ```
 
@@ -101,41 +121,13 @@ PAPER_PRIORITY_REPORTS_DIR=$(mktemp -d) uv run --env-file configs/e5ext-keep056.
 - Checked from a clean clone of `main` on GitHub (commit `c973df7`) on 2026-11-26: with the three Kaggle files in `data/raw/` and a fresh `uv sync`, the checks of §8 pass and all seven files then present are reproduced byte for byte, both with `PYTHONHASHSEED=0` and with the commands above as written (no fixed hash seed; rerun at `635cf0d`). The two F files read the committed cache of the fine-tuned block, which cannot itself be rebuilt bit for bit (§6).
 - Earlier Kaggle submissions (2026-11-18: `Submission.csv` 0.61467, `Submission.csv` 0.60279, `submission_keep100_nofm.csv` 0.60002 Public) came from code versions that are no longer in the repository and are not selected. The Public score (298 papers) is feedback only: no model, feature or cutoff was tuned on it, and every final set was fixed before its new files were scored. One aggregate Public signal did shape the set: v4's Public score lay `+1.7` std above the 298-split simulation, which prompted the `65%`-worthwhile robustness scenario and the `keep = 0.64` hedge (REPORT §3 Insight 5, §5.2.2).
 
-**Public-observation uploads (2026-11-29 to 2026-12-14).** After the final set was chosen, the remaining daily quota was used for files that failed the acceptance rule or were never screened, uploaded in an order fixed before any of their scores was seen (`~/Backups/data-mining/kaggle-queue-2026-11-29/`, `…/kaggle-queue-2026-12-03/order.tsv`). From 2026-12-03 this is an exception, requested by the owner, to the repository rule of uploading only accepted candidates (`docs/dev-guide.md`): a detached runner uploads three files per UTC day, skips files already on Kaggle by the SHA-256 prefix in the description, and rebuilds a Public-versus-CV table (`scoreboard.md`) after each round. Kaggle marked every file `COMPLETE`, and each SHA-256 below matches the queue manifest and the downloaded file. The rows of 2026-12-08 were checked against the queue file and the upload receipt only (not downloaded back). The archived files of 2026-11-29 and 2026-11-30 are in `reports/submissions/`; the others stay in the local queue backup, except AVG3, committed to `reports/submissions/` on 2026-12-07 (first table of this section). Public scores did not change the final selection; across the eight F-family files uploaded by 2026-12-02 they span 0.66357–0.66708 (mean 0.66498, sd 0.00116), and the 2026-12-01 leaderboard snapshot placed the team 15/35 at 0.66577 (rank 3: 0.67610).
+**Public-observation uploads (2026-11-29 to 2026-12-14).** After the final set was chosen, the remaining daily quota was used for files that failed the acceptance rule or were never screened, uploaded in an order fixed before any of their scores was seen. Their Kaggle IDs, Public scores and SHA-256 are listed in [`docs/public-observations.md`](docs/public-observations.md); Public scores did not change the final selection.
 
-| Uploaded | File | Variant | Kaggle ID | Public | SHA-256 |
-|---|---|---|---:|---:|---|
-| 2026-11-29 | `2026-11-29-k3-s42.csv` | K3 seed 42, F + Qwen | 59088212 | 0.66136 | `181edb123701f5bc51c2b94f3c724bb8df36bf3d1a25c7a3f9235f355e445703` |
-| 2026-11-29 | `2026-11-29-v3-s44.csv` | V3 seed 44, F + DeBERTa | 59088216 | 0.66110 | `265817f841dc310973ed450cd7a6553f80eab4e167bc1c5b246a6fef53c64e68` |
-| 2026-11-29 | `2026-11-29-k1-s42.csv` | K1 seed 42, k-NN calibrated F | 59088219 | 0.66357 | `7c3e001d912720d7c3768dea22554bf847ef56e755e5d650f8d852e4970af8a3` |
-| 2026-11-30 | `2026-11-29-k2-s42.csv` | K2 seed 42, F + three DOI metadata blocks | 59131515 | 0.66374 | `25a42a8a71dfb6d33e01498f9159b6f8a496e3db93b775d158746cbdfcb31f9a` |
-| 2026-11-30 | `2026-11-29-v1-s44.csv` | V1 seed 44, venue-prefixed fine-tuned title encoder | 59131561 | 0.65816 | `60e39de3e348d14979b70274fc25bb0120d8384accf874fcaa3a8a701695721b` |
-| 2026-11-30 | `2026-11-29-v4-s44.csv` | V4 seed 44, F + preceding-paper content score | 59131630 | 0.66509 | `bc79410fffb5d6bfa40cb46461c70b309bdc373398854454bc6ef01bad860590` |
-| 2026-12-01 | `2026-11-29-v2-s44.csv` | V2 seed 44, F + Level-1 TabPFN v2 | 59193514 | 0.65640 | `1d58281f02d8ce22fbd17082ef3018858dd8c596f067590dfb0f6199a37cdd92` |
-| 2026-12-01 | `2026-11-29-f44-s44.csv` | F seed 44, keep 0.56 | 59193559 | 0.66577 | `cc0799e67c71735979156df7fcb59039383ab4515510402824413e09e45c0b26` |
-| 2026-12-01 | `2026-11-29-replay-f43-s43.csv` | F seed 43, keep 0.56 | 59193607 | 0.66571 | `3d2a33b2eb25b983c25cfd6d93e702b4f8fe4749182ad73237865b5160cab9eb` |
-| 2026-12-02 | `2026-11-29-replay-f2-s42.csv` | F2 seed 42, F + fine-tuned `bge-base` | 59244958 | 0.66708 | `dc021d8e694c6b3fa6a253c335add21ac8239ed8ec383f34466014114b59ed51` |
-| 2026-12-02 | `2026-11-29-replay-f3-s42.csv` | F3 seed 42, F2 + three more fine-tuned encoders | 59245010 | 0.66470 | `02ad61097df9722fcdd242235b3dbf4a79397baafe42fe479506f39b0817b620` |
-| 2026-12-02 | `2026-12-03-r42-s42.csv` | R42 seed 42 (failed screen) | 59272419 | 0.66448 | `8a957f376f076ec86dec925277f660b45236f980b3c3b9e22e3398577dffb121` |
-| 2026-12-03 | `2026-12-03-f-bb-s42.csv` | F with fine-tuned `bge-base` in place of BGE-small, seed 42 (failed) | 59276255 | 0.66197 | `7f6e0b43aff9813da7a09c9399701cf9438352a9d29a5132dae53231067ae590` |
-| 2026-12-03 | `2026-12-03-f-db-s42.csv` | F with fine-tuned DeBERTa-v3 in place of BGE-small, seed 42 (failed) | 59287617 | 0.66869 | `e3ce5767de501c963f30c1d3c7e78f2942393744946ac40eb1e344778aaf90d9` |
-| 2026-12-03 | `2026-12-03-r43-s42.csv` | R43 seed 42 (failed screen) | 59287620 | 0.66410 | `8339d4df61945bef33c9a8dd94549342d36861d3ed56e6948d0295965eef7feb` |
-| 2026-12-04 | `2026-12-03-f-avg3-s42.csv` | AVG3 seed 42, F with the mean of three fine-tuned encoders (failed pool screen; **final set** after the reserve-cohort rule) | **59323710** | **0.66310** | `d1b70e2c9e8fb602008ae47eae4af1a56f618487f106a083df1e77b0d2085c3d` |
-| 2026-12-04 | `2026-12-03-f-tapt-s42.csv` | F with task-adaptive pre-trained BGE-small, seed 42 (failed) | 59323780 | 0.65288 | `cddb7556b94fc17d522ba7651fcfa7881f878e74a029a2a9749aeb4986d21b82` |
-| 2026-12-04 | `2026-12-03-r45-s42.csv` | R45 seed 42 (failed screen) | 59323877 | 0.66574 | `58293742738e317683e43a3d857b3d7d53495bd34c4458cf11ca9e634784cbd0` |
-| 2026-12-05 | `2026-12-03-f-bb-s43.csv` | F with fine-tuned `bge-base` in place of BGE-small, seed 43 (failed) | 59367601 | 0.66181 | `5b25d2f16bf64574b68e1cb9fc5f60083dbd25a010a6999954b4b57e50c67cd2` |
-| 2026-12-05 | `2026-12-03-f-db-s43.csv` | F with fine-tuned DeBERTa-v3 in place of BGE-small, seed 43 (failed) | 59367648 | 0.66545 | `851a22bac67b6e8ad6113538a1d10974b407651cbd1f01a754b792527567c6da` |
-| 2026-12-05 | `2026-12-03-r49-s42.csv` | R49 seed 42 (failed screen) | 59367693 | 0.66449 | `28f62716673102e0599d5b7da38cbc5a0460a289da364e186203db09f4e75a53` |
-| 2026-12-07 | `2026-12-03-r50-s42.csv` | R50 seed 42 (failed screen) | 59478260 | 0.66748 | `972b70db6c3347a84ef83075148ebcb69dab18c735cd2580c2650638c8d5a99c` |
-| 2026-12-07 | `2026-12-03-v1-s42.csv` | V1 seed 42 (failed screen) | 59478326 | 0.66324 | `0bd5f8183ea9ff937fc63684b1562b8c88de1689db16e672ac1a4a2dfc804cbe` |
-| 2026-12-07 | `2026-12-03-f-ems-s42.csv` | R55 seed 42, F with the metric-expectation set size (`PAPER_PRIORITY_SELECT=ems`; failed screen) | 59478375 | 0.66253 | `9602034cf7592102d22d4558075d9a01e9e619df4ac5e26eec94a4d4b6257b34` |
-| 2026-12-08 | `2026-12-03-ens-f-bb-db-s42.csv` | Mean of the exported priorities of F, F-BB and F-DB, seed 42 (never screened) | 59517132 | 0.66413 | `3931858a6531ff295f784cf732676b2543203416c9e69c5be21d50f6050a705f` |
-| 2026-12-08 | `2026-12-03-r51-s42.csv` | R51 seed 42 (failed screen) | 59517198 | 0.64808 | `16fe02482e46aedff7a2da26971ea8508283db0599ad6ce9eb91fbdd21c73935` |
-| 2026-12-08 | `2026-12-03-r53-s42.csv` | R53 seed 42 (failed screen) | 59517254 | 0.66613 | `ab6f9fe71be5df9024e4f6a789bcaa67ccd7b3d302f0cbe012becef8e1f217aa` |
-
-**AVG3 in the final set.** Of these files only AVG3, the mean of three fine-tuned encoders, is selected for Private. It failed the pool screen but passed a rule registered before its run on a reserve cohort of 596 pool papers never used as a holdout (their labels did enter the pool screens, so this is not an independent replication; REPORT §5.2.2), and on 2026-12-04 it replaced the e5 + external file `58546335`; its Public score arrived after the decision and was not used. The rule compared procedures recalibrated on the cohort (AVG3 there: `beta = 0.25`, `keep = 0.56`), not the submitted file. AVG3 is F with the fine-tuned block replaced by the mean of `P(y > k)` from the BGE-small, `bge-base` and DeBERTa-v3 caches (`scripts/average_ft_caches.py`; `PAPER_PRIORITY_FT_BLOCK=ft_avg3`, calibrated `beta = 0`, `keep = 0.54`, 322 recommended). The source caches were built outside the project environment with `scripts/build_ft_title_oof.py --model bge_small|bge_base|deberta_v3_base`, and a rebuilt cache is not bit-identical (GPU fine-tuning); the file and the three caches have been committed since 2026-12-07, and the file is rebuilt from them byte for byte.
+**AVG3 in the final set.** Of the Public-observation files only AVG3, the mean of three fine-tuned encoders, is selected for Private. It failed the pool screen but passed a rule registered before its run on a reserve cohort of 596 pool papers never used as a holdout (their labels did enter the pool screens, so this is not an independent replication; REPORT §5.2.2), and on 2026-12-04 it replaced the e5 + external file `58546335`; its Public score arrived after the decision and was not used. The rule compared procedures recalibrated on the cohort (AVG3 there: `beta = 0.25`, `keep = 0.56`), not the submitted file. AVG3 is F with the fine-tuned block replaced by the mean of `P(y > k)` from the BGE-small, `bge-base` and DeBERTa-v3 caches (`scripts/average_ft_caches.py`; `PAPER_PRIORITY_FT_BLOCK=ft_avg3`, calibrated `beta = 0`, `keep = 0.54`, 322 recommended). The source caches were built outside the project environment with `scripts/build_ft_title_oof.py --model bge_small|bge_base|deberta_v3_base`, and a rebuilt cache is not bit-identical (GPU fine-tuning); the file and the three caches have been committed since 2026-12-07, and the file is rebuilt from them byte for byte.
 
 ## 6. Local validation (expected results)
+
+### 6.1 Protocol and expected scores
 
 - **Protocol:** 3×5 repeated stratified CV (stratified by `venue + Label`, seed 42) over all 2,494 training papers; papers with `id < 713` (all ICLP + the most recent KR papers, absent from the test set) are trained with weight 0.7. The primary metrics are computed on the 1,781 target-pool papers `id >= 713`, which match the test distribution.
 - **Cutoff calibration:** grid over `beta ∈ {0, 0.25, 0.5}` (mix of $\hat g$ and $P(y>1)$ used for exclusion) and `keep ∈ {0.50..0.64}`, maximising the mean score over 200 simulated 298-paper splits. Result: `beta = 0.5`, `keep = 0.56`.
@@ -157,19 +149,32 @@ PAPER_PRIORITY_REPORTS_DIR=$(mktemp -d) uv run --env-file configs/e5ext-keep056.
 
 All ablation stages reuse the cutoff calibrated for the final ensemble.
 
-**Switches.** All are off in the default pipeline; `configs/*.env` holds the combination of each submitted file.
+### 6.2 Switches and the submitted configurations
+
+All are off in the default pipeline; `configs/*.env` holds the combination of each submitted file.
 
 | Variable | Effect | Used by |
 |---|---|---|
 | `PAPER_PRIORITY_EXTRA_BLOCKS=<key>[,<key>]` | adds one Level-1 + k-NN block (13 meta-features) per embedding source of `featurize/extra_embeddings.py`: `e5_large_t` (`intfloat/e5-large-v2` on titles), `abstract_bge_small`, `tldr_bge_small`, `s2_specter2` (DOI metadata), `qwen3e_4b_t` | every file except v4 |
 | `PAPER_PRIORITY_TUNE_EXTRA_BLOCKS=true` | chooses `C` and the Ridge `alpha` of every extra block by CV inside each fold's training rows | T2 |
-| `PAPER_PRIORITY_FT_BLOCK=<key>` | adds 4 meta-features `P(y>k)` predicted by a title encoder fine-tuned inside each CV fold, read from `artifacts/title_ft_<key>_s<seed>.npz` (built outside the project environment, below); the run stops if that cache is missing or was built for other folds | F (`e5-bgeft`) |
+| `PAPER_PRIORITY_FT_BLOCK=<key>` | adds 4 meta-features `P(y>k)` predicted by a title encoder fine-tuned inside each CV fold, read from `artifacts/title_ft_<key>_s<seed>.npz` (built outside the project environment, §6.3); the run stops if that cache is missing or was built for other folds | F (`e5-bgeft`) |
 | `PAPER_PRIORITY_KEEP=<ratio>` | fixes the share of recommended papers and keeps the calibrated `beta` (REPORT §5.2.2) | `e5large-keep060`, `e5-bgeft-keep064` |
 | `PAPER_PRIORITY_SELECT=ems` | the number of recommended papers is the size that maximises the batch's plug-in expected metric instead of a fixed share; cannot be combined with `PAPER_PRIORITY_KEEP`; rejected at all three seeds (REPORT §5.2.1, R55), so no submitted file uses it | — |
-| `PAPER_PRIORITY_ANALYSIS=1` | evaluation analysis below; the submission is unchanged | — |
+| `PAPER_PRIORITY_ANALYSIS=1` | evaluation analysis (§6.4); the submission is unchanged | — |
 | `PAPER_PRIORITY_COMPARE_ONLY=1` | with analysis on, writes full-model OOF and fold scores without refitting every leave-one-group-out variant | — |
 
-At seeds 42/43/44, AUC(y>1) and the 298-split simulation are `0.8039 / 0.8035 / 0.7982` and `0.6186 / 0.6175 / 0.6173` for v4, and `0.8178 / 0.8156 / 0.8117` and `0.6282 / 0.6230 / 0.6236` for T2, which meets the acceptance rule of REPORT §5.2 in every seed (confirmed once on the unused seeds 45–47). `e5-bgeft` reaches `0.8303 / 0.8305 / 0.8260` and `0.6287 / 0.6284 / 0.6276` and meets the same rule against `e5large-keep056` (`0.8122 / 0.8112 / 0.8070` and `0.6230 / 0.6193 / 0.6197`), also confirmed once, on the unused seeds 48–50 (`AUC(y>1)` `+0.018 … +0.020`, split simulation `+0.009 … +0.010`, corrected `p ≤ 0.0003`). New seeds re-split the same papers, so neither confirmation rules out a gain that is specific to this pool; on the 713 training papers outside the primary scoring pool, the e5-large and fine-tuned blocks keep a gain and T2 does not (`scripts/early_rows_check.py`, REPORT §5.2.1–5.2.2). All measured extensions, accepted or rejected, are in REPORT §5.2 and Appendix A.
+At seeds 42/43/44, AUC(y>1) and the 298-split simulation are:
+
+| Configuration | AUC(y>1) | 298-split simulation | Acceptance rule (REPORT §5.2) |
+|---|---|---|---|
+| v4 | `0.8039 / 0.8035 / 0.7982` | `0.6186 / 0.6175 / 0.6173` | — |
+| T2 | `0.8178 / 0.8156 / 0.8117` | `0.6282 / 0.6230 / 0.6236` | met in every seed; confirmed once on the unused seeds 45–47 |
+| `e5large-keep056` | `0.8122 / 0.8112 / 0.8070` | `0.6230 / 0.6193 / 0.6197` | reference for `e5-bgeft` |
+| `e5-bgeft` | `0.8303 / 0.8305 / 0.8260` | `0.6287 / 0.6284 / 0.6276` | met against `e5large-keep056`; confirmed once on the unused seeds 48–50 (`AUC(y>1)` `+0.018 … +0.020`, split simulation `+0.009 … +0.010`, corrected `p ≤ 0.0003`) |
+
+New seeds re-split the same papers, so neither confirmation rules out a gain that is specific to this pool; on the 713 training papers outside the primary scoring pool, the e5-large and fine-tuned blocks keep a gain and T2 does not (`scripts/early_rows_check.py`, REPORT §5.2.1–5.2.2). All measured extensions, accepted or rejected, are in REPORT §5.2 and Appendix A.
+
+### 6.3 Embedding and fine-tuned caches
 
 **Precomputed title embeddings.** Qwen3-Embedding needs PyTorch, which is not a project dependency: the cache is built once outside the project environment and the pipeline only reads it (a missing or misaligned cache sets the block to 0 with a warning). The committed `artifacts/title_emb_qwen3e_4b_t.npz` comes from [`Qwen/Qwen3-Embedding-4B`](https://huggingface.co/Qwen/Qwen3-Embedding-4B) with a topic instruction (about 8 GB to download, built in float16):
 
@@ -177,7 +182,13 @@ At seeds 42/43/44, AUC(y>1) and the 298-split simulation are `0.8039 / 0.8035 / 
 PAPER_PRIORITY_ARTIFACTS_DIR=$(mktemp -d) uv run --with torch --with sentence-transformers python scripts/build_st_title_embeddings.py --model Qwen/Qwen3-Embedding-4B --key qwen3e_4b_t --dtype float16 --revision 5cf2132abc99cad020ac570b19d031efec650f2b
 ```
 
-**Fine-tuned title encoder (`configs/e5-bgeft.env`).** `scripts/build_ft_title_oof.py` rebuilds the 3×5 folds of the pipeline and, inside every fold, fine-tunes [`BAAI/bge-small-en-v1.5`](https://huggingface.co/BAAI/bge-small-en-v1.5) on the titles and labels of the fold's training rows only: five models per fold, each trained on four fifths of those rows and stopped early on the remaining fifth, are averaged to predict `P(y>k)`, `k = 1..4`, for the fold's evaluation rows and for the test rows. The cache stores the fold that held out every training row, and the pipeline stops if it was built for other folds, which blocks reuse with a different fold assignment; `scripts/check_ft_title_oof.py` (about 1 min on the CPU, same temporary environment) shows that the predictions of evaluation rows do not change when their labels are flipped. PyTorch is not a project dependency: the cache is built outside the project environment, once per seed (about 80 min for three seeds in parallel on the M1 Pro GPU), and the script refuses to overwrite an existing cache. Fine-tuning on the GPU is not bit-reproducible, so the committed `artifacts/title_ft_bge_small_ft_s42.npz` is the reference for this configuration: with it, `uv run --env-file configs/e5-bgeft.env paper_priority` writes an `artifacts/submission.csv` with `sha256 320979c8f5ad64d2410102ebf994d9b13d30debac4526d17fc271eb3bc02b8ff` (346 recommended, `beta = 0`, `keep = 0.58`; uploaded on 2026-11-25 as `58870182`, §5). Any other seed needs its own cache first:
+**Fine-tuned title encoder (`configs/e5-bgeft.env`).** `scripts/build_ft_title_oof.py` rebuilds the 3×5 folds of the pipeline and, inside every fold, fine-tunes [`BAAI/bge-small-en-v1.5`](https://huggingface.co/BAAI/bge-small-en-v1.5) on the titles and labels of the fold's training rows only: five models per fold, each trained on four fifths of those rows and stopped early on the remaining fifth, are averaged to predict `P(y>k)`, `k = 1..4`, for the fold's evaluation rows and for the test rows.
+
+- The cache stores the fold that held out every training row, and the pipeline stops if it was built for other folds, which blocks reuse with a different fold assignment; `scripts/check_ft_title_oof.py` (about 1 min on the CPU, same temporary environment) shows that the predictions of evaluation rows do not change when their labels are flipped.
+- PyTorch is not a project dependency: the cache is built outside the project environment, once per seed (about 80 min for three seeds in parallel on the M1 Pro GPU), and the script refuses to overwrite an existing cache.
+- Fine-tuning on the GPU is not bit-reproducible, so the committed `artifacts/title_ft_bge_small_ft_s42.npz` is the reference for this configuration: with it, `uv run --env-file configs/e5-bgeft.env paper_priority` writes an `artifacts/submission.csv` with `sha256 320979c8f5ad64d2410102ebf994d9b13d30debac4526d17fc271eb3bc02b8ff` (346 recommended, `beta = 0`, `keep = 0.58`; uploaded on 2026-11-25 as `58870182`, §5).
+
+Any other seed needs its own cache first:
 
 ```bash
 PAPER_PRIORITY_SEED=43 uv run --with torch --with sentence-transformers python scripts/build_ft_title_oof.py
@@ -187,15 +198,15 @@ The launch scripts kept from the runs of 2026-12-02 to 2026-12-04 pin `torch==2.
 
 The historical branches for F2, F3, P and V1–V4 were removed in the 2026-11-28 repository squash. REPORT §5.2.1 and Appendix A retain their results.
 
-**Outer holdout.** `uv run --env-file configs/e5large-keep056.env python scripts/outer_validation.py --output "$(mktemp -d)"` holds 596 papers from the primary pool out of fitting at both levels and cutoff selection. The script uses only `train.csv` to build a temporary cohort and stages the matching embedding caches. Use the same `--split-seed` and `--holdout-ids` file when comparing configurations. Outputs include `holdout_metrics.json` and paired scores for 298-paper draws. `--early-only` holds out all 713 early papers. For F, start with `--prepare-only`, build a fresh fold-specific fine-tune cache with `PAPER_PRIORITY_DATA_DIR=<output>/data/raw PAPER_PRIORITY_ARTIFACTS_DIR=<output>/artifacts`, then rerun with the same output directory. K1 uses `--knn-calibrated` in the cache builder and `PAPER_PRIORITY_FT_BLOCK=bge_small_ft_knn` in the pipeline. These holdouts use the same dataset considered during development.
+### 6.4 Evaluation analysis (same submission)
 
-`uv run python scripts/compare_holdout_sets.py --help` shows how to compare preselected Private sets on a completed outer holdout. The comparison checks the cohort manifest and recomputes each sample's score, quality and recall from the saved priorities and the original labeled `train.csv`. It verifies the source hash and accepts `--source-train` for an archived copy. Run it separately for each holdout cohort.
+`PAPER_PRIORITY_ANALYSIS=1` additionally:
 
-**Rated-reference encoder (R42, experiment).** Stage the e5-large embedding cache in an isolated artifacts directory, then run the fine-tune cache builder with `--retrieval-conditioned`. Set `PAPER_PRIORITY_FT_BLOCK=bge_small_ft_ref4` and `PAPER_PRIORITY_EXTRA_BLOCKS=e5_large_t` when scoring. Each child model retrieves from its own fit rows. Predictions average the four reference-conditioned probability vectors.
+1. nests the full cutoff procedure in 5 folds — `0.6032` (`Q = 0.5114`, `R = 0.7353`), 298-split `0.6166 ± 0.0211` against `0.6186` in-sample;
+2. refits Level-2 without each feature group on the same 3×5 folds and tests the per-fold differences with the corrected resampled t-test — only the venue/session encodings are significant (`ΔAUC −0.0062`, `p = 0.005` at seed 42);
+3. writes `analysis_meta.json`, `oof_pool.csv`, `oof_early.csv`, `ablation_groups.csv` and `ablation_folds.csv` to `reports/tables/` (REPORT §5.1–5.2, Tables A5–A6); `oof_early.csv` holds the out-of-fold predictions of the 713 training papers with `id < 713`, outside the primary scoring pool.
 
-**Candidate screening.** Run the candidate and baseline with `PAPER_PRIORITY_ANALYSIS=1 PAPER_PRIORITY_COMPARE_ONLY=1` into separate report directories at seeds 42, 43 and 44. Pass the three directories per side to `scripts/compare_runs.py --tested N --base ... --cand ...`. It checks the identity and completeness of all paired folds. Use `--descriptive` in place of `--tested N` to inspect historical files.
-
-**Evaluation analysis (same submission).** `PAPER_PRIORITY_ANALYSIS=1` additionally (i) nests the full cutoff procedure in 5 folds — `0.6032` (`Q = 0.5114`, `R = 0.7353`), 298-split `0.6166 ± 0.0211` against `0.6186` in-sample; (ii) refits Level-2 without each feature group on the same 3×5 folds and tests the per-fold differences with the corrected resampled t-test — only the venue/session encodings are significant (`ΔAUC −0.0062`, `p = 0.005` at seed 42); (iii) writes `analysis_meta.json`, `oof_pool.csv`, `oof_early.csv`, `ablation_groups.csv` and `ablation_folds.csv` to `reports/tables/` (REPORT §5.1–5.2, Tables A5–A6); `oof_early.csv` holds the out-of-fold predictions of the 713 training papers with `id < 713`, outside the primary scoring pool. `scripts/subgroup_diagnostics.py` turns the first two into the subgroup, per-rating (`label_levels.csv`), exclusion-oracle (`exclusion_oracle.csv`) and venue tables of REPORT §5.3. For another seed or configuration add `PAPER_PRIORITY_SEED=<seed>` and a temporary `PAPER_PRIORITY_REPORTS_DIR`; `scripts/compare_runs.py` compares two such runs fold by fold against the acceptance rule (`--tested N` divides the significance level by the number of configurations already measured on the pool, the rule since 2026-11-25), and `scripts/public_vs_cv.py` checks afterwards whether the Public differences between submitted files fit a paired simulation on the pool (`reports/tables/public_vs_cv.csv`, REPORT §5.2.2). `scripts/early_rows_check.py` asks the same question without the leaderboard: it compares `AUC(y>1)` between such runs on the pool and on the early papers of `oof_early.csv` (`reports/tables/early_rows_check.csv`, REPORT §5.2.2). `scripts/final_set_sim.py` estimates, from the same run folders, the expected best score of every set of three submissions on a 298-paper half, with an optional fixed `keep` per file (`reports/tables/final_set_sim.csv`, REPORT §5.2.2). `oof_pool.csv`, `ablation_groups.csv` and `ablation_folds.csv` are sensitive to the `1e-9` noise of §4: without a fixed hash seed `oof_pool.csv` differs in its last digits, and two ablation rows can change in the third or fourth decimal (TF-IDF: corrected `p` `0.89` ↔ `0.87`, Priv-298 `0.6183` ↔ `0.6177`; embeddings: `p` `0.230` ↔ `0.228`). The committed tables are the ones quoted in REPORT and agree with a `PYTHONHASHSEED=0` run to `1e-16`, so set that variable when regenerating them; the conclusions hold for either variant.
+For another seed or configuration add `PAPER_PRIORITY_SEED=<seed>` and a temporary `PAPER_PRIORITY_REPORTS_DIR`; the comparison scripts of §6.5 read such run folders.
 
 ```bash
 PYTHONHASHSEED=0 PAPER_PRIORITY_ANALYSIS=1 uv run paper_priority   # same artifacts/submission.csv (sha256 83492dcd…), about 20 min
@@ -205,7 +216,47 @@ PYTHONHASHSEED=0 PAPER_PRIORITY_ANALYSIS=1 uv run paper_priority   # same artifa
 uv run python scripts/subgroup_diagnostics.py     # about 6 s
 ```
 
-**Pseudo-test (end-to-end estimate, REPORT §5.2.4).** Hide the labels of one quarter of the `id >= 713` pool, run the whole pipeline with that quarter as the test set and score it with the competition metric: `0.6109 ± 0.0104` over 4 quarters × seeds 42/43/44, close to the 298-split simulation. One run (about 2 min; `--fold` 0–3):
+**Hash-seed sensitivity.** `oof_pool.csv`, `ablation_groups.csv` and `ablation_folds.csv` are sensitive to the `1e-9` noise of §4: without a fixed hash seed `oof_pool.csv` differs in its last digits, and two ablation rows can change in the third or fourth decimal (TF-IDF: corrected `p` `0.89` ↔ `0.87`, Priv-298 `0.6183` ↔ `0.6177`; embeddings: `p` `0.230` ↔ `0.228`). The committed tables are the ones quoted in REPORT and agree with a `PYTHONHASHSEED=0` run to `1e-16`, so set that variable when regenerating them; the conclusions hold for either variant.
+
+### 6.5 Scripts and the REPORT sections that use them
+
+Scripts with a command line run as `uv run python scripts/<name>.py`; the cache builders marked "torch" need `uv run --with torch --with sentence-transformers` (§6.3), and `ft_tapt.py` and `ft_references.py` are modules imported by `build_ft_title_oof.py`. Scripts that take options list them with `--help`. The scripts live in `scripts/`; the `.csv` tables named below are written to `reports/tables/`.
+
+| Script | What it does | REPORT sections that use it or its results |
+|---|---|---|
+| `build_dm_tables.py` | frequent 2–3-itemsets and title-only topic clusters → `itemset_rules.csv`, `topic_cluster_profiles.csv`, `fig5_topics_and_itemsets.png` (§5) | REPORT §4.1–4.2, §5.2.3 |
+| `subgroup_diagnostics.py` | from `analysis_meta.json` and `oof_pool.csv`: subgroup, per-rating (`label_levels.csv`), exclusion-oracle (`exclusion_oracle.csv`) and venue tables | REPORT §5.3, Appendix B |
+| `compare_runs.py` | compares two analysis runs fold by fold against the acceptance rule (`--tested N` divides the significance level by the number of configurations already measured on the pool, the rule since 2026-11-25; `--descriptive` for historical files) | REPORT §5.2, §6.4, Table A1, Appendix D |
+| `public_vs_cv.py` | checks whether the Public differences between submitted files fit a paired simulation on the pool → `public_vs_cv.csv` | REPORT §5.2.2, Appendices D–E |
+| `early_rows_check.py` | asks the same question without the leaderboard: `AUC(y>1)` differences between runs on the pool and on the early papers of `oof_early.csv` → `early_rows_check.csv` | REPORT §5.2.2, §6.4, Appendix E |
+| `final_set_sim.py` | expected best score of every set of three submissions on a 298-paper half, with an optional fixed `keep` per file → `final_set_sim.csv` | REPORT §5.2.2, Appendix E |
+| `pseudo_test.py` | end-to-end pseudo-test on a hidden quarter of the pool (§6.7) | REPORT §5.2.4, Table A4 |
+| `outer_validation.py` | outer holdout of 596 pool papers (§6.6) | REPORT §5.1, Appendix C |
+| `compare_holdout_sets.py` | compares preselected Private sets on a completed outer holdout (§6.6) | REPORT Appendix E |
+| `fetch_external_metadata.py`, `build_external_embeddings.py` | DOI metadata for train and test alike, and the derived committed caches (§3) | REPORT Appendix C |
+| `build_st_title_embeddings.py` (torch) | sentence-transformers title-embedding caches (§6.3) | REPORT Table A1, REPORT §6.5 |
+| `build_ft_title_oof.py`, `check_ft_title_oof.py` (torch) | fine-tuned-block cache inside every fold, and its label-flip leakage check (§6.3) | REPORT Table A1, Appendix D, REPORT §6.5 |
+| `average_ft_caches.py` | AVG3 cache: mean of `P(y>k)` of fine-tuned caches with the same folds (§5) | REPORT §5.2.2, Appendices D–E |
+| `ft_tapt.py`, `fetch_dblp_titles.py`, `ft_references.py` | experiments that were not selected, run through `build_ft_title_oof.py`: TAPT/DAPT (`ft_tapt.py`, with the DBLP title corpus of `fetch_dblp_titles.py`) and the R42 references (`ft_references.py`, §6.6) | REPORT Appendix D |
+| `check_structure.py` | structure rules that ruff and import-linter do not cover (§8) | — |
+
+### 6.6 Outer holdout and candidate screening
+
+**Outer holdout.** `uv run --env-file configs/e5large-keep056.env python scripts/outer_validation.py --output "$(mktemp -d)"` holds 596 papers from the primary pool out of fitting at both levels and cutoff selection.
+
+- The script uses only `train.csv` to build a temporary cohort and stages the matching embedding caches. Use the same `--split-seed` and `--holdout-ids` file when comparing configurations. Outputs include `holdout_metrics.json` and paired scores for 298-paper draws. `--early-only` holds out all 713 early papers.
+- For F, start with `--prepare-only`, build a fresh fold-specific fine-tune cache with `PAPER_PRIORITY_DATA_DIR=<output>/data/raw PAPER_PRIORITY_ARTIFACTS_DIR=<output>/artifacts`, then rerun with the same output directory. K1 uses `--knn-calibrated` in the cache builder and `PAPER_PRIORITY_FT_BLOCK=bge_small_ft_knn` in the pipeline.
+- These holdouts use the same dataset considered during development.
+
+**Comparing Private sets.** `uv run python scripts/compare_holdout_sets.py --help` shows how to compare preselected Private sets on a completed outer holdout. The comparison checks the cohort manifest and recomputes each sample's score, quality and recall from the saved priorities and the original labeled `train.csv`. It verifies the source hash and accepts `--source-train` for an archived copy. Run it separately for each holdout cohort.
+
+**Rated-reference encoder (R42, experiment).** Stage the e5-large embedding cache in an isolated artifacts directory, then run the fine-tune cache builder with `--retrieval-conditioned`. Set `PAPER_PRIORITY_FT_BLOCK=bge_small_ft_ref4` and `PAPER_PRIORITY_EXTRA_BLOCKS=e5_large_t` when scoring. Each child model retrieves from its own fit rows. Predictions average the four reference-conditioned probability vectors.
+
+**Candidate screening.** Run the candidate and baseline with `PAPER_PRIORITY_ANALYSIS=1 PAPER_PRIORITY_COMPARE_ONLY=1` into separate report directories at seeds 42, 43 and 44. Pass the three directories per side to `scripts/compare_runs.py --tested N --base ... --cand ...`. It checks the identity and completeness of all paired folds. Use `--descriptive` in place of `--tested N` to inspect historical files.
+
+### 6.7 Pseudo-test (end-to-end estimate, REPORT §5.2.4)
+
+Hide the labels of one quarter of the `id >= 713` pool, run the whole pipeline with that quarter as the test set and score it with the competition metric: `0.6109 ± 0.0104` over 4 quarters × seeds 42/43/44, close to the 298-split simulation. One run (about 2 min; `--fold` 0–3):
 
 ```bash
 PAPER_PRIORITY_SEED=42 PAPER_PRIORITY_ARTIFACTS_DIR=$(mktemp -d) PAPER_PRIORITY_REPORTS_DIR=$(mktemp -d) uv run python scripts/pseudo_test.py --fold 0 --folds 4

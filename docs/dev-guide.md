@@ -48,7 +48,7 @@ uvx --with six kaggle competitions submit assignment-data-mining-261 -f <file.cs
   - Chốt bộ final **trước** khi xem điểm Public của file mới.
   - Kết quả của F2, F3, P và V1–V4 ở REPORT §5.2.1 và các note Experiment. Các nhánh thử nghiệm đã bỏ khi gộp lịch sử ngày 28/11.
 - Không tinh chỉnh hay chọn cấu hình theo Public LB (Rules §7). Cấm dò nhãn ẩn và gán nhãn tay cho test.
-- Kaggle: 3 lượt nộp mỗi ngày (reset 07:00 GMT+7), CLI đăng nhập một lần bằng `uvx --with six kaggle auth login`. Chỉ nộp bản cải thiện đã qua quy tắc nhận bằng CV — không nộp để dò leaderboard, không nộp lại file đã có điểm. Nộp xong: chép nguyên file vào `reports/submissions/`, ghi ID + điểm Public vào README §5 và REPORT.
+- Kaggle: 3 lượt nộp mỗi ngày (reset 07:00 GMT+7), CLI đăng nhập một lần bằng `uvx --with six kaggle auth login`. Chỉ nộp bản cải thiện đã qua quy tắc nhận bằng CV — không nộp để dò leaderboard, không nộp lại file đã có điểm. Nộp xong: chép nguyên file vào `reports/submissions/`, ghi ID + điểm Public vào README §5 và REPORT; lượt nộp chỉ để quan sát Public ghi vào `docs/public-observations.md`.
 - Dữ liệu ngoài và model pretrained phải trích dẫn trong REPORT; việc dùng metadata test không giám sát phải được công bố (Rules §7).
 - Cache trong `artifacts/` là tham chiếu để tái lập từng byte: không dựng lại đè lên file đã commit.
 
