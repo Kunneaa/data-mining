@@ -1,8 +1,8 @@
-# Public-observation uploads (2026-11-29 to 2026-12-14)
+# Public-observation uploads (2026-11-29 to 2026-12-08)
 
 The final (Private) set and the frozen submissions are listed in [README §5](../README.md#5-reproduce-the-submission). This page lists the files uploaded only to observe their Public score.
 
-After the final set was chosen, the remaining daily quota was used for files that failed the acceptance rule or were never screened, uploaded in an order fixed before any of their scores was seen (`~/Backups/data-mining/kaggle-queue-2026-11-29/`, `…/kaggle-queue-2026-12-03/order.tsv`). From 2026-12-03 this is an exception, requested by the owner, to the repository rule of uploading only accepted candidates (`docs/dev-guide.md`): a detached runner uploads three files per UTC day, skips files already on Kaggle by the SHA-256 prefix in the description, and rebuilds a Public-versus-CV table (`scoreboard.md`) after each round.
+After the final set was chosen, the remaining daily quota was used for files that failed the acceptance rule or were never screened, uploaded in an order fixed before any of their scores was seen (`~/Backups/data-mining/kaggle-queue-2026-11-29/`, `…/kaggle-queue-2026-12-03/order.tsv`). From 2026-12-03 this is an exception, requested by the owner, to the repository rule of uploading only accepted candidates (`docs/dev-guide.md`): a detached runner uploads three files per UTC day, skips files already on Kaggle by the SHA-256 prefix in the description, and rebuilds a Public-versus-CV table (`scoreboard.md`) after each round. The detached runner was stopped on 2026-12-08 at the owner's request; the files still queued then were not uploaded.
 
 - Kaggle marked every file `COMPLETE`, and each SHA-256 below matches the queue manifest and the downloaded file. The rows of 2026-12-08 were checked against the queue file and the upload receipt only (not downloaded back).
 - The archived files of 2026-11-29 and 2026-11-30 are in `reports/submissions/`; the others stay in the local queue backup, except AVG3, committed to `reports/submissions/` on 2026-12-07 (README §5).
