@@ -2,6 +2,7 @@
 standard = "2.0"
 project = "data-mining"
 profile = "Data Science & AI"
+domain = "ml"                      # pack và lăng kính review khi yêu cầu không nêu lĩnh vực
 vault = "~/Documents/DevVault/20-Projects/data-mining"
 
 # Sàn coverage = mức đo lúc chuẩn hoá 2026-11-28 (98.46%), làm tròn xuống; chỉ được tăng.
