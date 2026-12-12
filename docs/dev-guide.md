@@ -45,7 +45,7 @@ uvx --with six kaggle competitions submit assignment-data-mining-261 -f <file.cs
   - Vào bộ final chỉ khi hiệu AUC trên nhóm phụ 713 bài `id < 713` là dương (`scripts/early_rows_check.py`, README §6); ghi sd và hiệu theo venue vào REPORT. Không còn bước xác nhận trên seed mới: seed mới chỉ chia lại cùng các bài của pool (đã dùng 42–50).
   - CV lịch sử dùng chung ma trận đặc trưng Level-2 giữa các fold. Vượt sàng lọc ADR cần thêm xác nhận trên tập giữ ngoài trước khi vào bộ final. Nhóm 713 bài sớm là phép kiểm bổ trợ.
   - Chốt bộ final **trước** khi xem điểm Public của file mới.
-  - Mã, cấu hình và cache của các thí nghiệm không được chọn nằm ở tag `archive/full-experiments`, không ở `main`.
+  - Phần gỡ khỏi `main` ngày 12/12 (mã, cấu hình, cache, REPORT bản đủ) nằm ở tag `archive/full-experiments`. F2, F3, P, V1–V4 và khối itemset/topic đã mất mã từ trước, không chạy lại được.
 - Không tinh chỉnh hay chọn cấu hình theo Public LB (Rules §7). Cấm dò nhãn ẩn và gán nhãn tay cho test.
 - Kaggle: 3 lượt nộp mỗi ngày (reset 07:00 GMT+7), CLI đăng nhập một lần bằng `uvx --with six kaggle auth login`. Chỉ nộp bản cải thiện đã qua quy tắc nhận bằng CV — không nộp để dò leaderboard, không nộp lại file đã có điểm. Nộp xong: chép nguyên file vào `reports/submissions/`, ghi ID + điểm Public vào README §4 và REPORT §5.5; lượt nộp chỉ để quan sát Public ghi vào `docs/public-observations.md`.
 - Dữ liệu ngoài và model pretrained phải trích dẫn trong REPORT; việc dùng metadata test không giám sát phải được công bố (Rules §7).

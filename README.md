@@ -39,7 +39,7 @@ docs/                      # dev-guide.md (repository rules), public-observation
 tests/                     # pytest, one folder per module
 ```
 
-The code, configurations and caches of the experiments that were not selected are kept at the git tag `archive/full-experiments`.
+The git tag `archive/full-experiments` keeps the fuller report and the code, configurations and caches removed on 2026-12-12. Some earlier experiments had already lost their code and cannot be rerun (REPORT Appendix A).
 
 ## 2. Input data
 
@@ -79,7 +79,7 @@ shasum -a 256 artifacts/submission.csv
 
 - `uv run paper_priority` without a configuration runs v4 and rewrites the tracked `reports/tables/` and `reports/figures/`, which document v4. The other configurations should write to a temporary `PAPER_PRIORITY_REPORTS_DIR`, as above.
 - Do not change `PAPER_PRIORITY_ARTIFACTS_DIR`: the committed caches are read from `artifacts/`.
-- The other CSVs in `reports/submissions/` are earlier or observation-only uploads, kept unchanged. Their configurations are at the tag `archive/full-experiments`, and their Kaggle identifiers are in REPORT §5.5 and [`docs/public-observations.md`](docs/public-observations.md).
+- The other CSVs in `reports/submissions/` are earlier or observation-only uploads, kept unchanged. Four of them have a configuration at the tag `archive/full-experiments` (`e5ext-keep056`, `e5-qwen4b-tuned`, `e5large-keep056`, `e5large-keep060`); the six files of 2026-11-29 have none. Kaggle identifiers are in REPORT §5.5 and [`docs/public-observations.md`](docs/public-observations.md).
 
 **Switches.** All are off by default; the configurations combine them.
 
@@ -95,8 +95,8 @@ shasum -a 256 artifacts/submission.csv
 **Rebuilding the fine-tuned caches.** PyTorch is not a project dependency, and fine-tuning on a GPU is not bit-reproducible, so the committed caches are the reference and a rebuilt cache gives a slightly different file. The builder refuses to overwrite a cache; write to another `PAPER_PRIORITY_ARTIFACTS_DIR` to compare.
 
 ```bash
-uv run --with torch --with sentence-transformers python scripts/build_ft_title_oof.py --model bge_small   # or bge_base, deberta_v3_base
-uv run python scripts/average_ft_caches.py --help                                                        # AVG3 = mean of the three
+uv run --with torch --with sentence-transformers python scripts/build_ft_title_oof.py --model bge_small   # or bge_base; deberta_v3_base also needs --with sentencepiece --with protobuf
+uv run python scripts/average_ft_caches.py --help   # AVG3 = mean of the three
 ```
 
 ## 5. Validation and expected results
