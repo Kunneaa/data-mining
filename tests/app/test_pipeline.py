@@ -126,3 +126,39 @@ def test_finetuned_block_switch_adds_the_block_to_the_meta_matrix(
     abl = pd.read_csv(out / "ablation_groups.csv").set_index("group")
     assert abl.index.tolist() == ["none", *kept]
     assert abl.loc["extra:toy_ft", "n_cols"] == 4 and abl.loc["static", "n_cols"] == 8
+
+
+def test_partner_blend_switch_is_off_by_default_and_rewrites_the_submission_when_on(
+    toy_raw_dir, tmp_path, monkeypatch
+) -> None:
+    assert stacking.PARTNER_BLEND == ""
+    out = tmp_path / "out"
+    out.mkdir()
+    monkeypatch.setattr(app_main, "DATA_DIR", str(toy_raw_dir))
+    for module, name in (
+        (stacking, "TABLES_DIR"),
+        (stacking, "ARTIFACTS_DIR"),
+        (figures, "FIGURES_DIR"),
+        (embeddings, "ARTIFACTS_DIR"),
+        (embeddings, "HF_HUB_DIR"),
+    ):
+        monkeypatch.setattr(module, name, str(out))
+    monkeypatch.setattr(stacking, "EXTRA_BLOCKS", [])
+    monkeypatch.setattr(stacking, "KEEP_OVERRIDE", None)
+    monkeypatch.setattr(stacking, "ANALYSIS", False)
+    monkeypatch.setattr(stacking, "PARTNER_BLEND", "toy")
+    calls = []
+
+    def fake_blend(sub_out, labels, pool_priority, path):
+        calls.append((labels, pool_priority, path))
+        return sub_out.assign(priority=np.arange(len(sub_out), dtype=float))
+
+    monkeypatch.setattr(stacking, "blend_with_partner", fake_blend)
+    app_main.main()
+
+    (labels, pool_priority, path) = calls[0]
+    assert path == out / "toy_preds.npz"
+    assert len(labels) == 80 and (pool_priority.index >= TARGET_MIN_ID).all()
+    assert 0 < (pool_priority > 0).sum() < len(pool_priority)
+    sub = pd.read_csv(out / "submission.csv")
+    assert sub["priority"].tolist() == list(range(len(sub)))
