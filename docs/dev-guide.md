@@ -28,7 +28,7 @@ uv run pytest                             # test (gate: --cov --cov-fail-under=9
 uv run ruff check . && uv run ruff format --check .
 uv run lint-imports                       # luật kiến trúc
 uv run python scripts/check_structure.py  # luật cấu trúc (đọc .devvault.toml)
-GOLDEN_RAW=$HOME/Backups/data-mining/golden-raw bash tests/golden/run_goldens.sh . "${TMPDIR:-/tmp}/data-mining-golden" check   # golden 8 cấu hình nộp (~23 phút), KHOP/LECH
+GOLDEN_RAW=$HOME/Backups/data-mining/golden-raw bash tests/golden/run_goldens.sh . "${TMPDIR:-/tmp}/data-mining-golden" check   # golden 4 cấu hình (v4, F, F keep 0.64, AVG3), KHOP/LECH
 uvx --with six kaggle competitions submissions assignment-data-mining-261   # bài đã nộp + điểm Public
 uvx --with six kaggle competitions submit assignment-data-mining-261 -f <file.csv> -m "<mô tả>" --wait   # nộp, chờ điểm
 ```
@@ -42,11 +42,10 @@ uvx --with six kaggle competitions submit assignment-data-mining-261 -f <file.cs
 - Chống overfit pool (pool `id >= 713` đã qua nhiều cấu hình; quy tắc từ 2026-11-25, vault ADR-0009):
   - Ghi quy tắc nhận + **một** ứng viên vào Log vault **trước** khi chạy; không thêm cấu hình sau khi thấy số; số từng fold hay venue của ứng viên trượt không dùng để thiết kế ứng viên sau.
   - Nhận khi ở cả 3 seed 42/43/44: ΔAUC(y>1) ≥ +0.010 hoặc ΔPriv-298 ≥ +0.005, **và** p hiệu chỉnh < 0.05 / N, N = số cấu hình đã đo trên pool tính cả ứng viên (`scripts/compare_runs.py --tested N`).
-  - Ứng viên chỉ đổi cách chọn tập (không đổi `g`, `w`; ADR-0010): công tắc `PAPER_PRIORITY_SELECT=ems`, p lấy từ hiệu điểm theo fold (`compare_runs.py --p-on score`), bước kiểm 713 bài dùng ΔScore. Công tắc bật thì `final_set_sim.py`/`public_vs_cv.py` chạy EMS riêng từng lô 298 bài (không so được với số keep cố định) và fig2 không được vẽ.
   - Vào bộ final chỉ khi hiệu AUC trên nhóm phụ 713 bài `id < 713` là dương (`scripts/early_rows_check.py`, README §6); ghi sd và hiệu theo venue vào REPORT. Không còn bước xác nhận trên seed mới: seed mới chỉ chia lại cùng các bài của pool (đã dùng 42–50).
   - CV lịch sử dùng chung ma trận đặc trưng Level-2 giữa các fold. Vượt sàng lọc ADR cần thêm xác nhận trên tập giữ ngoài trước khi vào bộ final. Nhóm 713 bài sớm là phép kiểm bổ trợ.
   - Chốt bộ final **trước** khi xem điểm Public của file mới.
-  - Kết quả của F2, F3, P và V1–V4 ở REPORT §5.2.1 và các note Experiment. Các nhánh thử nghiệm đã bỏ khi gộp lịch sử ngày 28/11.
+  - Mã, cấu hình và cache của các thí nghiệm không được chọn nằm ở tag `archive/full-experiments`, không ở `main`.
 - Không tinh chỉnh hay chọn cấu hình theo Public LB (Rules §7). Cấm dò nhãn ẩn và gán nhãn tay cho test.
 - Kaggle: 3 lượt nộp mỗi ngày (reset 07:00 GMT+7), CLI đăng nhập một lần bằng `uvx --with six kaggle auth login`. Chỉ nộp bản cải thiện đã qua quy tắc nhận bằng CV — không nộp để dò leaderboard, không nộp lại file đã có điểm. Nộp xong: chép nguyên file vào `reports/submissions/`, ghi ID + điểm Public vào README §5 và REPORT; lượt nộp chỉ để quan sát Public ghi vào `docs/public-observations.md`.
 - Dữ liệu ngoài và model pretrained phải trích dẫn trong REPORT; việc dùng metadata test không giám sát phải được công bố (Rules §7).

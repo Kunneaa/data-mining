@@ -38,7 +38,6 @@ from paper_priority.shared.config import (
     FT_BLOCK,
     KEEP_OVERRIDE,
     SEED,
-    TUNE_EXTRA_BLOCKS,
 )
 
 REPO = Path(__file__).resolve().parent.parent
@@ -355,7 +354,7 @@ def main() -> None:
         result = _score(out, holdout, cutoff, args)
     except (KeyError, OSError, ValueError, RuntimeError) as exc:
         ap.error(str(exc))
-    metrics = dict(provenance, **result, seed=SEED, ft_block=FT_BLOCK, tune_extra=TUNE_EXTRA_BLOCKS)
+    metrics = dict(provenance, **result, seed=SEED, ft_block=FT_BLOCK)
     (out / "holdout_metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
     print(json.dumps(metrics))
 

@@ -2,7 +2,6 @@
 
 import numpy as np
 import pandas as pd
-import pytest
 from sklearn.model_selection import KFold
 
 from paper_priority.modules.training import BLOCK_DIM, RepeatSplit, embedding_block_features
@@ -21,11 +20,11 @@ def _toy(seed: int = 0) -> tuple[pd.DataFrame, np.ndarray]:
     return full, x / np.linalg.norm(x, axis=1, keepdims=True)
 
 
-def _run(full: pd.DataFrame, x: np.ndarray, tune: bool = False) -> np.ndarray:
+def _run(full: pd.DataFrame, x: np.ndarray) -> np.ndarray:
     train = np.arange(60)
     folds = list(KFold(5, shuffle=True, random_state=0).split(train))
     split = RepeatSplit(folds, train, np.arange(60, 70))
-    return embedding_block_features(full, x, split, seed=0, tune=tune)
+    return embedding_block_features(full, x, split, seed=0)
 
 
 def test_shape_and_finite() -> None:
@@ -35,12 +34,11 @@ def test_shape_and_finite() -> None:
     assert np.isfinite(out).all()
 
 
-@pytest.mark.parametrize("tune", [False, True])
-def test_oof_row_ignores_its_own_label(tune) -> None:
+def test_oof_row_ignores_its_own_label() -> None:
     full, x = _toy()
-    base = _run(full, x, tune)
+    base = _run(full, x)
     flipped = full.copy()
     flipped.loc[0, "Label"] = 6.0 - flipped.loc[0, "Label"]
-    out = _run(flipped, x, tune)
+    out = _run(flipped, x)
     np.testing.assert_allclose(out[0], base[0])  # hàng 0 chỉ thấy nhãn của fold khác
     assert not np.allclose(out[1:60], base[1:60])  # nhãn đổi có ảnh hưởng tới hàng khác

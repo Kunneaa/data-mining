@@ -38,7 +38,6 @@ from paper_priority.shared.config import (
     PARTNER_BLEND,
     SEED,
     TABLES_DIR,
-    TUNE_EXTRA_BLOCKS,
 )
 from paper_priority.shared.logger import get_logger
 
@@ -130,7 +129,7 @@ def _meta_features(
     tf_comb, em_comb = combine_ordinal(tf_o, tf_g, tf_w), combine_ordinal(em_o, em_g, em_w)
     f_cross, f_eknn = _fold_feature_rows(inp, split)
     f_extra = {
-        k: embedding_block_features(full, x_e, split, seed=SEED, tune=TUNE_EXTRA_BLOCKS)
+        k: embedding_block_features(full, x_e, split, seed=SEED)
         for k, x_e in inp.extra_embs.items()
     }
     ft_dir = Path(ARTIFACTS_DIR)

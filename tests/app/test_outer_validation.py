@@ -21,7 +21,6 @@ def _run(source, caches, out, *args, ft_block=""):
         PAPER_PRIORITY_FT_BLOCK=ft_block,
         PAPER_PRIORITY_KEEP="",
         PAPER_PRIORITY_SEED="42",
-        PAPER_PRIORITY_TUNE_EXTRA_BLOCKS="false",
         OPENBLAS_NUM_THREADS="1",
         OMP_NUM_THREADS="1",
         VECLIB_MAXIMUM_THREADS="1",

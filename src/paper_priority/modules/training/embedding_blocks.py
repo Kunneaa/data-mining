@@ -17,17 +17,14 @@ C_ORD, ALPHA_G, ALPHA_W = 1.0, 12.0, 15.0
 
 
 def embedding_block_features(
-    full: pd.DataFrame, x_emb: np.ndarray, split: RepeatSplit, *, seed: int, tune: bool = False
+    full: pd.DataFrame, x_emb: np.ndarray, split: RepeatSplit, *, seed: int
 ) -> np.ndarray:
     """(n_rows, 13) cho một lần lặp CV: OOF ở hàng train; hàng test = 0.5 TB fold + 0.5 fit toàn train
-    (Level-1, như khối embedding gốc), k-NN của test tham chiếu toàn bộ train. `tune`: chọn (C, alpha)
-    trong hàng tham chiếu của từng fold (`Level1Params.tune`)."""
+    (Level-1, như khối embedding gốc), k-NN của test tham chiếu toàn bộ train."""
     x_c = x_emb - x_emb.mean(axis=0, keepdims=True)
     x_c /= np.maximum(1e-9, np.linalg.norm(x_c, axis=1, keepdims=True))
     s_emb = x_c @ x_c.T
-    ords, gains, worths = level1_oof(
-        full, x_c, split, Level1Params(C_ORD, ALPHA_G, ALPHA_W, seed, tune=tune)
-    )
+    ords, gains, worths = level1_oof(full, x_c, split, Level1Params(C_ORD, ALPHA_G, ALPHA_W, seed))
     knn = np.zeros((len(full), 7))
     for ref, ev in split.fold_rows():
         knn[ev] = compute_emb_knn_features(full, ref, ev, s_emb)

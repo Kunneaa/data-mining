@@ -8,7 +8,6 @@ from paper_priority.modules.evaluation import (
     BETA_GRID,
     KEEP_GRID,
     cutoff_priority,
-    ems_mask,
     evaluate_private_splits,
     keep_mask,
     run_nested_cutoff_procedure,
@@ -59,55 +58,9 @@ def test_cutoff_priority_keeps_the_top_share_without_frontmatter_and_orders_by_g
     np.testing.assert_allclose(shifted[prio > 0] - prio[prio > 0], 1.0)  # chỉ đổi mốc dời
 
 
-def test_ems_mask_keeps_the_size_with_the_best_expected_score() -> None:
-    g = np.array([0.9, 0.8, 0.7, 0.1, 0.05])
-    w = np.array([0.95, 0.9, 0.85, 0.2, 0.1])
-    # tính tay: Score(m) = 0.719, 0.860, 0.813 cho m = 2, 3, 4 -> giữ ba bài đầu
-    assert ems_mask(g, w, np.zeros(5), beta=0.0).tolist() == [True, True, True, False, False]
-
-
-@pytest.mark.parametrize("beta", [0.0, 0.25, 0.5])
-def test_ems_mask_matches_brute_force_and_never_keeps_frontmatter(beta: float) -> None:
-    rng = np.random.default_rng(11)
-    g, w = rng.uniform(0.01, 0.9, 30), rng.uniform(0.05, 0.95, 30)
-    is_fm = np.zeros(30)
-    is_fm[np.argmax(w)] = 1.0  # bài w cao nhất là frontmatter
-    order = [i for i in np.argsort(-(beta * g + (1 - beta) * w), kind="stable") if is_fm[i] == 0]
-    total_w = sum(w[i] for i in order)
-
-    def score(m: int) -> float:
-        gains = sorted((g[i] for i in order[:m]), reverse=True)
-        disc = [1 / np.log2(r + 2) for r in range(m)]
-        q = sum(d * x for d, x in zip(disc, gains, strict=True)) / sum(disc)
-        r = sum(w[i] for i in order[:m]) / total_w
-        return 2 * q * r / (q + r)
-
-    best_m = max(range(1, len(order) + 1), key=score)
-    mask = ems_mask(g, w, is_fm, beta=beta)
-    assert not mask[is_fm > 0.5].any()
-    assert set(np.flatnonzero(mask)) == set(order[:best_m])
-
-
-def test_ems_mask_handles_degenerate_batches() -> None:
-    g, w = np.array([0.4, 0.3, 0.2]), np.array([0.0, 0.0, 0.0])
-    assert ems_mask(g, w, np.zeros(3), beta=0.0).sum() == 1  # tổng w = 0: giữ bài đầu, không lỗi
-    assert not ems_mask(g, w, np.ones(3), beta=0.0).any()  # toàn frontmatter
-    assert ems_mask(np.array([]), np.array([]), np.array([]), beta=0.0).size == 0
-
-
-def test_keep_mask_is_the_quantile_rule_when_the_switch_is_off(monkeypatch) -> None:
-    monkeypatch.setattr("paper_priority.modules.evaluation.threshold.SELECT_EMS", False)
+def test_keep_mask_is_the_quantile_rule() -> None:
     g, w, is_fm = np.array([0.9, 0.5, 0.1, 0.7]), np.array([0.8, 0.6, 0.2, 0.9]), np.zeros(4)
     assert keep_mask(g, w, is_fm, 0.0, 0.5).tolist() == [True, False, False, True]
-
-
-def test_keep_mask_follows_ems_only_when_the_switch_is_on(monkeypatch: pytest.MonkeyPatch) -> None:
-    y, ids, g, w, is_fm, _ = _pool()
-    by_quantile = keep_mask(g, w, is_fm, 0.0, 0.5)
-    monkeypatch.setattr("paper_priority.modules.evaluation.threshold.SELECT_EMS", True)
-    assert keep_mask(g, w, is_fm, 0.0, 0.5).tolist() == ems_mask(g, w, is_fm, 0.0).tolist()
-    assert keep_mask(g, w, is_fm, 0.0, 0.5).tolist() != by_quantile.tolist()
-    assert select_cutoff(y, ids, g, w, is_fm)[2] > 0  # lưới một ô keep mỗi beta vẫn chạy
 
 
 def _pool(n: int = 400, seed: int = 3):

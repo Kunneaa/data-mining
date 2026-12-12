@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import StratifiedKFold
 
-from paper_priority.shared.config import SEED, SELECT_EMS
+from paper_priority.shared.config import SEED
 
 from .metric import compute_competition_metric, evaluate_private_splits
 
@@ -12,38 +12,11 @@ BETA_GRID = (0.0, 0.25, 0.50)
 KEEP_GRID = (0.50, 0.52, 0.54, 0.56, 0.58, 0.60, 0.62, 0.64)
 
 
-def ems_mask(g: np.ndarray, w: np.ndarray, is_fm: np.ndarray, beta: float) -> np.ndarray:
-    """Bài được giữ theo kỳ vọng metric của chính lô (ADR-0010): xếp bài (trừ frontmatter) theo điểm
-    chọn beta·g + (1 − beta)·w như `keep_mask`, rồi chọn số bài m làm lớn nhất
-    2·Q̂·R̂ / (Q̂ + R̂), với Q̂ = trung bình có trọng số 1/log2(r+1) của g (xếp giảm dần) trong m bài và
-    R̂ = tổng w của m bài / tổng w của lô. Xấp xỉ có chủ đích của `compute_competition_metric`: g thay
-    nhãn trong Q (xếp theo g, không theo priority rồi lấy y) và w thay tỷ lệ y > 1 trong R; cắm trực
-    tiếp, không lấy mẫu. Tổng w = 0 → mọi điểm bằng 0, giữ bài đầu. Hoà điểm → m nhỏ nhất."""
-    eligible = np.flatnonzero(is_fm <= 0.5)
-    order = eligible[np.argsort(-(beta * g + (1.0 - beta) * w)[eligible], kind="stable")]
-    disc = 1.0 / np.log2(np.arange(2, len(order) + 2))
-    total_w = float(w[eligible].sum())
-    best_m, best_score = 1, -1.0
-    for m in range(1, len(order) + 1):
-        kept = order[:m]
-        q_hat = float((disc[:m] * np.sort(g[kept])[::-1]).sum() / disc[:m].sum())
-        r_hat = float(w[kept].sum()) / total_w if total_w > 0.0 else 0.0
-        score = 2.0 * q_hat * r_hat / (q_hat + r_hat) if q_hat > 0.0 and r_hat > 0.0 else 0.0
-        if score > best_score:
-            best_m, best_score = m, score
-    mask = np.zeros(len(g), dtype=bool)
-    mask[order[:best_m]] = True
-    return mask
-
-
 def keep_mask(
     g: np.ndarray, w: np.ndarray, is_fm: np.ndarray, beta: float, keep: float
 ) -> np.ndarray:
     """Bài được giữ (priority > 0): tỷ lệ `keep` có điểm chọn beta·g + (1 − beta)·w cao nhất, trừ
-    frontmatter. Ngưỡng là phân vị của chính lô đang xét, như khi áp lên Test.csv. Công tắc
-    PAPER_PRIORITY_SELECT=ems bỏ `keep` và chọn số bài theo `ems_mask`."""
-    if SELECT_EMS:
-        return ems_mask(g, w, is_fm, beta)
+    frontmatter. Ngưỡng là phân vị của chính lô đang xét, như khi áp lên Test.csv."""
     sel = beta * g + (1.0 - beta) * w
     thr = float(np.quantile(sel, 1.0 - keep))
     return (sel >= thr) & (is_fm <= 0.5)
@@ -77,9 +50,8 @@ def select_cutoff(
 ) -> tuple[float, float, float, float]:
     """(beta, keep, TB, độ lệch chuẩn) có TB điểm cao nhất trên 200 split 298 bài; hoà → ô đầu lưới."""
     best = (0.25, 0.56, -1.0, 0.0)
-    keep_grid = KEEP_GRID[:1] if SELECT_EMS else KEEP_GRID  # EMS bỏ qua keep: một ô mỗi beta
     for beta in BETA_GRID:
-        for keep in keep_grid:
+        for keep in KEEP_GRID:
             prio = cutoff_priority(g, w, is_fm, beta, keep)
             mean, std, _, _ = evaluate_private_splits(y, prio, ids)
             if mean > best[2]:

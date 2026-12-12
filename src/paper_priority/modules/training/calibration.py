@@ -15,7 +15,7 @@ from paper_priority.modules.evaluation import (
     select_cutoff,
     shifted_gain,
 )
-from paper_priority.shared.config import KEEP_OVERRIDE, SELECT_EMS
+from paper_priority.shared.config import KEEP_OVERRIDE
 from paper_priority.shared.logger import get_logger
 
 log = get_logger(__name__)
@@ -87,7 +87,6 @@ def log_scores(scores: dict[str, tuple], pool: PoolEval, elapsed: float) -> None
     log.info(
         f"Calibrated Private-Target Config: beta={pool.beta}, keep_ratio={pool.keep:.2f}"
         + (" (keep from PAPER_PRIORITY_KEEP)" if KEEP_OVERRIDE is not None else "")
-        + (" (PAPER_PRIORITY_SELECT=ems: keep unused)" if SELECT_EMS else "")
     )
     log.info(
         f"Full Val Score={f_s:.4f} (Q={f_q:.4f}, R={f_r:.4f}) | Private-298 Sim={sim_m:.4f} ± {sim_std:.4f}"

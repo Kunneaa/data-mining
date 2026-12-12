@@ -83,11 +83,3 @@ def test_figure_1_tolerates_a_missing_venue_or_label(tmp_path, monkeypatch, colu
     papers = _papers()
     generate_report_figures(**_figure_inputs(papers[papers[column] != value]))
     assert sorted(p.name for p in tmp_path.glob("*.png")) == FIGURE_NAMES
-
-
-def test_keep_curve_is_skipped_when_ems_decides_the_kept_set(tmp_path, monkeypatch) -> None:
-    monkeypatch.setattr(figures, "FIGURES_DIR", str(tmp_path))
-    monkeypatch.setattr(figures, "SELECT_EMS", True)
-    generate_report_figures(**_figure_inputs(_papers()))
-    names = sorted(p.name for p in tmp_path.glob("*.png"))
-    assert "fig2_metric_sensitivity_curve.png" not in names and len(names) == 3

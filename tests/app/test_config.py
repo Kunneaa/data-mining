@@ -1,4 +1,4 @@
-"""Công tắc PAPER_PRIORITY_SELECT: chỉ nhận rỗng hoặc ems, không đi cùng PAPER_PRIORITY_KEEP."""
+"""PAPER_PRIORITY_KEEP: rỗng = tỷ lệ đã hiệu chỉnh; ngoài (0, 1] là lỗi ngay khi nạp cấu hình."""
 
 import importlib
 
@@ -9,11 +9,8 @@ from paper_priority.shared import config
 
 @pytest.fixture
 def reload_config(monkeypatch):
-    def _reload(**env: str):
-        monkeypatch.setenv("PAPER_PRIORITY_KEEP", "")
-        monkeypatch.setenv("PAPER_PRIORITY_SELECT", "")
-        for name, value in env.items():
-            monkeypatch.setenv(f"PAPER_PRIORITY_{name}", value)
+    def _reload(keep: str):
+        monkeypatch.setenv("PAPER_PRIORITY_KEEP", keep)
         return importlib.reload(config)
 
     yield _reload
@@ -21,13 +18,12 @@ def reload_config(monkeypatch):
     importlib.reload(config)
 
 
-def test_select_is_off_by_default_and_on_for_ems(reload_config) -> None:
-    assert reload_config().SELECT_EMS is False
-    assert reload_config(SELECT="EMS").SELECT_EMS is True
+def test_keep_override_is_off_when_empty_and_parsed_when_set(reload_config) -> None:
+    assert reload_config("").KEEP_OVERRIDE is None
+    assert reload_config("0.64").KEEP_OVERRIDE == 0.64
 
 
-def test_select_rejects_unknown_values_and_the_keep_override(reload_config) -> None:
-    with pytest.raises(ValueError, match="empty or 'ems'"):
-        reload_config(SELECT="topk")
-    with pytest.raises(ValueError, match="cannot be combined"):
-        reload_config(SELECT="ems", KEEP="0.6")
+@pytest.mark.parametrize("keep", ["0", "1.2", "-0.5"])
+def test_keep_override_outside_the_unit_interval_is_rejected(reload_config, keep) -> None:
+    with pytest.raises(ValueError, match="PAPER_PRIORITY_KEEP"):
+        reload_config(keep)
