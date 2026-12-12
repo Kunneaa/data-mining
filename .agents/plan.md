@@ -96,3 +96,41 @@ Lát (mỗi lát một phiên, cổng máy → reviewer → commit; không push 
 
 - [x] Seed 42 trượt (ΔAUC −0,0032; ΔPriv-298 +0,0006; p 0,397) → dừng; REPORT, MOC, Log đã ghi. Không nộp.
 - Kết quả N60 (DAPT) và trích dẫn DBLP đã vào REPORT (phần "Còn" của Đợt 2).
+
+## Đợt 5 — H: pipeline thống nhất AVG3 + Package V2 (N = 61; đề xuất 12/12, chủ dự án duyệt 12/12; chọn cách B, train lại từ đầu, không chờ npz)
+
+Căn cứ: `Package/` là lời giải của một thành viên nhóm; chủ dự án báo giảng viên đã đồng ý kết hợp (12/12). Công thức và quy tắc nhận ghi
+trước khi có số: `~/Backups/data-mining/blend-package-2026-12-12/RULE.md` (trung bình hạng 50/50, số bài giữ = trung bình hai file; không đổi sau).
+Đã nộp thử 12/12: `blend-avg3-pkgv2.csv` sha d3d1a426…, submission `59750721`, Public 0.67257 (quan sát; không dùng để chọn Private).
+
+1. [ ] **Nguồn dự đoán Package** (ngoài repo). A: 27 file `outputs/preds_*.npz` của thành viên, dựng lại đúng `submission_v2.csv`.
+   B (không có A trước trưa 13/12): train lại trên M1 Pro, ước ~12 giờ (đo 12/12: encoder large ~74 phút, base ~20 phút mỗi lượt tiêu đề);
+   chạy đủ 5 epoch, không chọn epoch theo fold chấm. B cho file V2 và bản trộn khác bản đã nộp.
+2. [ ] **Chấm** `score_blend.py` so AVG3 ở seed 42/43/44; E[max] của bộ ba khi bản trộn thay từng file. Một công thức, không dò trọng số.
+3. [ ] **Đưa vào repo** (nhánh `h/blend-pkgv2`): mã gốc của Package (không có `train.csv`, `Test_fixed.csv`) ở nhánh Git riêng `teammate-package`;
+   cache dự đoán gộp `artifacts/pkg_v2_preds.npz`; tầng trộn V2 + bước trộn hạng trong `modules/training` sau công tắc opt-in, mặc định tắt;
+   `configs/blend-avg3-pkgv2.env`; file đã nộp vào `reports/submissions/`; test. Một lệnh ra file nộp, khớp sha với file được chọn.
+4. [ ] **Cổng**: gate xanh, golden 8 cấu hình cũ KHOP + mốc mới, `reviewer` soát diff.
+5. [ ] **Báo cáo**: REPORT/README thêm phương pháp, trích dẫn OpenAlex/Crossref và encoder mới, thành viên + đóng góp, sự đồng ý của giảng viên;
+   thêm lượt 59750721 vào `docs/public-observations.md`.
+6. [ ] **Chủ dự án quyết**: bộ Private trên Kaggle, merge, push. Xong trước tối 14/12 (hạn 15/12 06:59). Trượt hoặc trễ → giữ F, F keep 0.64, AVG3.
+
+## Đợt 6 — L/H: tinh gọn repo quanh bộ final, theo Rules CO3029 (chủ dự án duyệt 12/12)
+
+Nguyên tắc: `main` chỉ giữ thứ tạo ra hoặc chứng minh bộ final. Phần thí nghiệm không được chọn gỡ khỏi `main`, vẫn xem được ở tag `archive/full-experiments`
+tạo trước khi xoá (bài nộp và số liệu không đổi). Không viết lại lịch sử Git. Mỗi lát một commit; gate + golden của các cấu hình giữ lại phải KHOP.
+
+1. [ ] **Tag** `archive/full-experiments` tại `d25bb1d` (cục bộ; REPORT trỏ tới tag nên cần push tag khi nộp).
+2. [ ] **Gỡ thí nghiệm không chọn** (H: `configs/`, `artifacts/`):
+   - script: `ft_tapt`, `fetch_dblp_titles`, `ft_references`, `fetch_external_metadata`, `build_external_embeddings`, `build_st_title_embeddings`, `public_vs_cv` (859 dòng) + 2 test của chúng (139 dòng);
+   - cấu hình + golden: `e5ext-keep056`, `e5-qwen4b-tuned`, `e5large-keep060`, `e5large-keep056`;
+   - cache: `title_emb_qwen3e_4b_t.npz`, `artifacts/external/*` (23 MB / 38 MB).
+   Giữ: `v4` (mốc so sánh của mọi bảng REPORT), F, F keep 0.64, AVG3, bản trộn nếu đạt; 14 file trong `reports/submissions/`.
+3. [ ] **Gọn mã**: bỏ công tắc chỉ phục vụ phần đã gỡ (`SELECT=ems`, `TUNE_EXTRA_BLOCKS`, khối external/precomputed, 5 encoder e5/bge/gte không dùng);
+   `build_ft_title_oof.py` (568 dòng) bỏ chế độ TAPT/DAPT/R42/k-NN; hàm C901 > 10 còn lại; thu `__all__`.
+4. [ ] **README** ~5.300 → ~2.000 từ, đúng các mục Rules §5: dữ liệu, môi trường, lệnh, kiểm định, tái lập từng file final, phần cứng, giới hạn.
+5. [ ] **REPORT** ~21.000 → ~10.000 từ, theo đúng 7 tiêu chí Rules §6: thân bài giữ; phụ lục A/D/E/F (nhật ký sàng lọc) gộp thành một bảng ứng viên + một bảng chọn bộ final, chi tiết trỏ tag.
+   Thêm Package V2, encoder mới, OpenAlex/Crossref; thành viên, MSSV, đóng góp. Mọi số lấy từ bảng hiện có, không tính lại.
+6. [ ] **Cổng**: gate, golden (sau khi train xong), `reviewer`, clone sạch chạy lại từng file final, khớp sha.
+
+Thứ tự theo hạn 15/12 06:59: 1–3 tối 12/12 – sáng 13/12; kết quả Đợt 5 trưa 13/12; 4–5 chiều 13/12; 6 trước tối 14/12. Trễ → dừng ở lát gần nhất đã xanh.
