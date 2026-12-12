@@ -23,19 +23,19 @@ private_paths = ["data"]
 # configs/: mỗi file là một cấu hình đã nộp, mô hình đóng băng; đổi dự đoán chỉ qua công tắc opt-in (ADR-0009).
 # reports/submissions/ và cache embedding đã commit trong artifacts/ là bằng chứng giữ nguyên từng byte; thêm file nộp mới
 # (dev-guide «Nộp xong») hay cache mới (ADR-0004/0005/0008) thì guard hỏi chủ dự án.
-high_risk_paths = ["configs/**", "reports/submissions/**", "artifacts/*.npz", "artifacts/external/**", ".devvault.toml"]
+high_risk_paths = ["configs/**", "reports/submissions/**", "artifacts/*.npz", ".devvault.toml"]
 # deny_paths: AI không sửa, guard từ chối (kể cả trong vai phụ).
 # data/raw/: dữ liệu thô của cuộc thi, chỉ đọc.
 deny_paths = [".env", "data/raw/**"]
 
-# Golden: 8 cấu hình nộp chạy tuần tự trong bản sao tạm (~23 phút), sha256 sản phẩm + số đo so với
+# Golden: 4 cấu hình nộp chạy tuần tự trong bản sao tạm (~12 phút), sha256 sản phẩm + số đo so với
 # tests/golden/golden.ref.*.txt (bản tóm tắt, 40 KB), in KHOP/LECH; không ghi file vào repo.
 [golden]
 run = [
   "GOLDEN_RAW=$HOME/Backups/data-mining/golden-raw bash tests/golden/run_goldens.sh . \"${TMPDIR:-/tmp}/data-mining-golden\" check",
 ]
 ci = false                         # input là dữ liệu Kaggle thô (không vào git, Rules) + cache artifacts/
-external = { "~/Backups/data-mining/golden-raw" = "input golden đóng băng: 3 file CSV Kaggle (train, Test, Submission mẫu; sha256 ở README §3) — dữ liệu cuộc thi không phân phối lại, không vào repo (ADR-0003)" }
+external = { "~/Backups/data-mining/golden-raw" = "input golden đóng băng: 3 file CSV Kaggle (train, Test, Submission mẫu; sha256 ở README §2) — dữ liệu cuộc thi không phân phối lại, không vào repo (ADR-0003)" }
 
 [check_structure]
 
