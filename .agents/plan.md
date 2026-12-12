@@ -25,7 +25,7 @@
 3. Mỗi vài ngày: cập nhật bảng quan sát Public (từ lát 3 Đợt 4: `docs/public-observations.md`, trước đó README §5) từ `scoreboard.md` (ID + Public), không đổi Private.
    - [x] 07/12: thêm 6 lượt 05/12 + 07/12 (đến 59478375), commit 35be560. 08/12: thêm 3 lượt (đến 59517254), commit 0c005bc. Lần tới: sau lượt 14/12.
    - [x] 08/12: REPORT.md sửa câu "chưa nộp" của R49/R50/R51/R53 (4 đoạn + 1 hàng bảng), đã push.
-4. Sau 14/12: tổng kết đợt trong Log + REPORT; đóng plan.
+4. [x] Tổng kết đợt làm sớm 08/12 khi runner dừng (Đợt 4 lát 5, c16069d); phần Đợt 1 đóng.
 
 ## Đợt 2 — dùng 9 lượt dư (chủ dự án chọn 04/12: AVG3 s43/44, DAPT, learning curve)
 Đường L. Quy tắc DAPT ghi trước ở Log vault `data-mining Dev 2026-12-04 — DAPT và learning curve.md`.
