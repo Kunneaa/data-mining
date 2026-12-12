@@ -8,7 +8,7 @@
 > **Team & Submission Metadata (Fill before LMS submission):**
 > - **Kaggle Team Name:** `Kunne Nguyen` (as shown on the leaderboard on 2026-12-08, team id `17387203`; shown as `BẢO NGUYỄN TRẦN GIA` earlier)
 > - **Members & Student IDs:** `<Member 1 (ID) - Contribution, ...>`
-> - **GitHub Repository URL & Commit Hash:** `<URL> @ <git rev-parse HEAD>`
+> - **GitHub Repository URL & Commit Hash:** `https://github.com/Kunneaa/data-mining` @ `<git rev-parse HEAD at LMS submission>`
 > - **Kaggle Submission(s) Selected for Final Ranking (file · date · Public score):**
 >   - `2026-12-03-f-avg3-s42.csv` (F with the mean of three fine-tuned encoders, AVG3; `reports/submissions/2026-12-03-f-avg3-s42.csv`, `configs/e5-avg3.env`) · submission `59323710` · uploaded 2026-12-04 · Public `0.66310`
 >   - `reports/submissions/2026-11-25-e5-bgeft-keep058.csv` (`configs/e5-bgeft.env`) · submission `58870182` · uploaded 2026-11-25 · Public `0.66474`
