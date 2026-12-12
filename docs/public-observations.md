@@ -1,11 +1,11 @@
-# Public-observation uploads (2026-11-29 to 2026-12-08)
+# Public-observation uploads (from 2026-11-29)
 
-The final (Private) set and the frozen submissions are listed in [README §5](../README.md#5-reproduce-the-submission). This page lists the files uploaded only to observe their Public score.
+The final (Private) set and the frozen submissions are listed in [README §4](../README.md#4-reproduce-the-submissions). This page lists the files uploaded only to observe their Public score.
 
 After the final set was chosen, the remaining daily quota was used for files that failed the acceptance rule or were never screened, uploaded in an order fixed before any of their scores was seen (`~/Backups/data-mining/kaggle-queue-2026-11-29/`, `…/kaggle-queue-2026-12-03/order.tsv`). From 2026-12-03 this is an exception, requested by the owner, to the repository rule of uploading only accepted candidates (`docs/dev-guide.md`): a detached runner uploaded three files per UTC day, skipped files already on Kaggle by the SHA-256 prefix in the description, and rebuilt a Public-versus-CV table (`scoreboard.md`) after each round. The detached runner was stopped on 2026-12-08 at the owner's request; the files still queued then were not uploaded.
 
 - Kaggle marked every file `COMPLETE`, and each SHA-256 below matches the queue manifest and the downloaded file. The rows of 2026-12-08 were checked against the queue file and the upload receipt only (not downloaded back).
-- The archived files of 2026-11-29 and 2026-11-30 are in `reports/submissions/`; the others stay in the local queue backup, except AVG3, committed to `reports/submissions/` on 2026-12-07 (README §5).
+- The archived files of 2026-11-29 and 2026-11-30 are in `reports/submissions/`; the others stay in the local queue backup, except AVG3, committed to `reports/submissions/` on 2026-12-07 (README §4).
 - Public scores did not change the final selection; across the eight F-family files uploaded by 2026-12-02 they span 0.66357–0.66708 (mean 0.66498, sd 0.00116), and the 2026-12-01 leaderboard snapshot placed the team 15/35 at 0.66577 (rank 3: 0.67610).
 
 | Uploaded | File | Variant | Kaggle ID | Public | SHA-256 |
@@ -37,3 +37,4 @@ After the final set was chosen, the remaining daily quota was used for files tha
 | 2026-12-08 | `2026-12-03-ens-f-bb-db-s42.csv` | Mean of the exported priorities of F, F-BB and F-DB, seed 42 (never screened) | 59517132 | 0.66413 | `3931858a6531ff295f784cf732676b2543203416c9e69c5be21d50f6050a705f` |
 | 2026-12-08 | `2026-12-03-r51-s42.csv` | R51 seed 42 (failed screen) | 59517198 | 0.64808 | `16fe02482e46aedff7a2da26971ea8508283db0599ad6ce9eb91fbdd21c73935` |
 | 2026-12-08 | `2026-12-03-r53-s42.csv` | R53 seed 42 (failed screen) | 59517254 | 0.66613 | `ab6f9fe71be5df9024e4f6a789bcaa67ccd7b3d302f0cbe012becef8e1f217aa` |
+| 2026-12-12 | `blend-avg3-pkgv2.csv` | Mean of the ranks of AVG3 and of a teammate's second pipeline (never screened) | 59750721 | 0.67257 | `d3d1a426e10d43a8fc7288f55485ef16fa50f32813f84c9caef1b245547cf75b` |

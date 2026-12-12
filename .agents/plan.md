@@ -120,17 +120,20 @@ trước khi có số: `~/Backups/data-mining/blend-package-2026-12-12/RULE.md` 
 Nguyên tắc: `main` chỉ giữ thứ tạo ra hoặc chứng minh bộ final. Phần thí nghiệm không được chọn gỡ khỏi `main`, vẫn xem được ở tag `archive/full-experiments`
 tạo trước khi xoá (bài nộp và số liệu không đổi). Không viết lại lịch sử Git. Mỗi lát một commit; gate + golden của các cấu hình giữ lại phải KHOP.
 
-1. [ ] **Tag** `archive/full-experiments` tại `d25bb1d` (cục bộ; REPORT trỏ tới tag nên cần push tag khi nộp).
-2. [ ] **Gỡ thí nghiệm không chọn** (H: `configs/`, `artifacts/`):
+1. [x] **Tag** `archive/full-experiments` tại `d25bb1d` (cục bộ; REPORT trỏ tới tag nên cần push tag khi nộp).
+2. [x] **Gỡ thí nghiệm không chọn** (H: `configs/`, `artifacts/`):
    - script: `ft_tapt`, `fetch_dblp_titles`, `ft_references`, `fetch_external_metadata`, `build_external_embeddings`, `build_st_title_embeddings`, `public_vs_cv` (859 dòng) + 2 test của chúng (139 dòng);
    - cấu hình + golden: `e5ext-keep056`, `e5-qwen4b-tuned`, `e5large-keep060`, `e5large-keep056`;
    - cache: `title_emb_qwen3e_4b_t.npz`, `artifacts/external/*` (23 MB / 38 MB).
    Giữ: `v4` (mốc so sánh của mọi bảng REPORT), F, F keep 0.64, AVG3, bản trộn nếu đạt; 14 file trong `reports/submissions/`.
-3. [ ] **Gọn mã**: bỏ công tắc chỉ phục vụ phần đã gỡ (`SELECT=ems`, `TUNE_EXTRA_BLOCKS`, khối external/precomputed, 5 encoder e5/bge/gte không dùng);
+3. [x] **Gọn mã**: bỏ công tắc chỉ phục vụ phần đã gỡ (`SELECT=ems`, `TUNE_EXTRA_BLOCKS`, khối external/precomputed, 5 encoder e5/bge/gte không dùng);
    `build_ft_title_oof.py` (568 dòng) bỏ chế độ TAPT/DAPT/R42/k-NN; hàm C901 > 10 còn lại; thu `__all__`.
-4. [ ] **README** ~5.300 → ~2.000 từ, đúng các mục Rules §5: dữ liệu, môi trường, lệnh, kiểm định, tái lập từng file final, phần cứng, giới hạn.
-5. [ ] **REPORT** ~21.000 → ~10.000 từ, theo đúng 7 tiêu chí Rules §6: thân bài giữ; phụ lục A/D/E/F (nhật ký sàng lọc) gộp thành một bảng ứng viên + một bảng chọn bộ final, chi tiết trỏ tag.
+4. [x] **README** ~5.300 → ~2.000 từ, đúng các mục Rules §5: dữ liệu, môi trường, lệnh, kiểm định, tái lập từng file final, phần cứng, giới hạn.
+5. [x] **REPORT** ~21.000 → ~10.000 từ, theo đúng 7 tiêu chí Rules §6: thân bài giữ; phụ lục A/D/E/F (nhật ký sàng lọc) gộp thành một bảng ứng viên + một bảng chọn bộ final, chi tiết trỏ tag.
    Thêm Package V2, encoder mới, OpenAlex/Crossref; thành viên, MSSV, đóng góp. Mọi số lấy từ bảng hiện có, không tính lại.
 6. [ ] **Cổng**: gate, golden (sau khi train xong), `reviewer`, clone sạch chạy lại từng file final, khớp sha.
 
 Thứ tự theo hạn 15/12 06:59: 1–3 tối 12/12 – sáng 13/12; kết quả Đợt 5 trưa 13/12; 4–5 chiều 13/12; 6 trước tối 14/12. Trễ → dừng ở lát gần nhất đã xanh.
+
+Kết quả 12/12: lát 2 `75f27c7`, lát 3 `dea34f3` (ruff C901 ≤ 10 sẵn, không chẻ thêm hàm); README 5.353 → ~1.760 từ, REPORT 21.208 → ~10.100 từ. Golden 4 cấu hình
+khớp sau lát 3. `reports/tables/public_vs_cv.csv` giữ lại làm bằng chứng cho REPORT §5.2.1. Còn: mục Package V2 trong REPORT (sau Đợt 5), thành viên/MSSV, lát 6.

@@ -37,7 +37,7 @@ uvx --with six kaggle competitions submit assignment-data-mining-261 -f <file.cs
 ## Luật riêng của dự án
 - `data/raw/` chỉ đọc (DS-01). Output: `artifacts/submission.csv`, `reports/tables/`, `reports/figures/`.
 - `reports/submissions/` lưu NGUYÊN file đã nộp Kaggle (Rules §5): không ghi đè, không định dạng lại.
-- **Mô hình đóng băng từ 2026-11-24**: không thí nghiệm train mới trừ khi người dùng yêu cầu. Không đổi hành vi mặc định hay của cấu hình trong `configs/`: golden của mọi cấu hình (`tests/golden/`, cấu hình ở README §5) phải khớp; thay đổi ảnh hưởng dự đoán phải là công tắc opt-in.
+- **Mô hình đóng băng từ 2026-11-24**: không thí nghiệm train mới trừ khi người dùng yêu cầu. Không đổi hành vi mặc định hay của cấu hình trong `configs/`: golden của mọi cấu hình (`tests/golden/`, cấu hình ở README §4) phải khớp; thay đổi ảnh hưởng dự đoán phải là công tắc opt-in.
 - Đổi gì ảnh hưởng dự đoán → đo bằng 3×5 CV trên `id >= 713` + mô phỏng split 298, so theo fold bằng t-test hiệu chỉnh (`PAPER_PRIORITY_ANALYSIS`, `scripts/compare_runs.py`); thay đổi chỉ chạm hàng test → `scripts/pseudo_test.py`. Ghi số vào REPORT.
 - Chống overfit pool (pool `id >= 713` đã qua nhiều cấu hình; quy tắc từ 2026-11-25, vault ADR-0009):
   - Ghi quy tắc nhận + **một** ứng viên vào Log vault **trước** khi chạy; không thêm cấu hình sau khi thấy số; số từng fold hay venue của ứng viên trượt không dùng để thiết kế ứng viên sau.
@@ -47,7 +47,7 @@ uvx --with six kaggle competitions submit assignment-data-mining-261 -f <file.cs
   - Chốt bộ final **trước** khi xem điểm Public của file mới.
   - Mã, cấu hình và cache của các thí nghiệm không được chọn nằm ở tag `archive/full-experiments`, không ở `main`.
 - Không tinh chỉnh hay chọn cấu hình theo Public LB (Rules §7). Cấm dò nhãn ẩn và gán nhãn tay cho test.
-- Kaggle: 3 lượt nộp mỗi ngày (reset 07:00 GMT+7), CLI đăng nhập một lần bằng `uvx --with six kaggle auth login`. Chỉ nộp bản cải thiện đã qua quy tắc nhận bằng CV — không nộp để dò leaderboard, không nộp lại file đã có điểm. Nộp xong: chép nguyên file vào `reports/submissions/`, ghi ID + điểm Public vào README §5 và REPORT; lượt nộp chỉ để quan sát Public ghi vào `docs/public-observations.md`.
+- Kaggle: 3 lượt nộp mỗi ngày (reset 07:00 GMT+7), CLI đăng nhập một lần bằng `uvx --with six kaggle auth login`. Chỉ nộp bản cải thiện đã qua quy tắc nhận bằng CV — không nộp để dò leaderboard, không nộp lại file đã có điểm. Nộp xong: chép nguyên file vào `reports/submissions/`, ghi ID + điểm Public vào README §4 và REPORT §5.5; lượt nộp chỉ để quan sát Public ghi vào `docs/public-observations.md`.
 - Dữ liệu ngoài và model pretrained phải trích dẫn trong REPORT; việc dùng metadata test không giám sát phải được công bố (Rules §7).
 - Cache trong `artifacts/` là tham chiếu để tái lập từng byte: không dựng lại đè lên file đã commit.
 
