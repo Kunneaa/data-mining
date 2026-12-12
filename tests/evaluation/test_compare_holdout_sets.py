@@ -60,7 +60,6 @@ def _write_run(folder, priorities, split_seed=42):
         "beta": 0,
         "keep": 0.8,
         "ft_block": "",
-        "tune_extra": False,
     }
     prep["staged_sha256"] = {ids_file.name: hashlib.sha256(ids_file.read_bytes()).hexdigest()}
     (folder / "prepared.json").write_text(json.dumps(prep))

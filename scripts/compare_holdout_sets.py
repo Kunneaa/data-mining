@@ -19,7 +19,7 @@ from paper_priority.shared.config import DATA_DIR
 
 PROVENANCE = ("cohort", "split_seed", "source_sha256", "train_target_sha256", "holdout_ids_sha256")
 SAMPLING = ("seed", "n_holdout", "n_samples", "sample_size")
-CONFIG = ("extra_blocks", "ft_block", "tune_extra", "beta", "keep", "kept")
+CONFIG = ("extra_blocks", "ft_block", "beta", "keep", "kept")
 
 
 def _read_source(path: Path) -> tuple[str, pd.Series]:

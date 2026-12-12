@@ -93,6 +93,33 @@ def test_fixed_outer_fold_predictions_and_cutoff_ignore_held_out_labels(toy_raw_
     assert not np.array_equal(before["score"], after["score"])
 
 
+def test_scored_holdout_can_be_read_by_the_set_comparison(toy_raw_dir, tmp_path):
+    caches, out = tmp_path / "source-cache", tmp_path / "outer"
+    _make_caches(caches, pd.read_csv(toy_raw_dir / "train.csv"))
+    done = _run(toy_raw_dir, caches, out)
+    assert done.returncode == 0, done.stderr
+    compared = subprocess.run(
+        [
+            sys.executable,
+            str(PUT.with_name("compare_holdout_sets.py")),
+            "--run",
+            f"e5={out}",
+            "--baseline",
+            "e5",
+            "--current",
+            "e5",
+            "--source-train",
+            str(toy_raw_dir / "train.csv"),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert compared.returncode == 0, compared.stderr
+    config = json.loads(compared.stdout)["member_configs"]["e5"]
+    assert config["extra_blocks"] == ["e5_large_t"]
+
+
 def test_preparation_can_resume_and_rejects_wrong_finetune_fingerprint(toy_raw_dir, tmp_path):
     caches = tmp_path / "source-cache"
     papers = pd.read_csv(toy_raw_dir / "train.csv")
