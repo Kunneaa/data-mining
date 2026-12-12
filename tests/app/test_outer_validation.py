@@ -17,7 +17,7 @@ def _run(source, caches, out, *args, ft_block=""):
         os.environ,
         PAPER_PRIORITY_ARTIFACTS_DIR=str(caches),
         PAPER_PRIORITY_DATA_DIR=str(source),
-        PAPER_PRIORITY_EXTRA_BLOCKS="e5_large_t,s2_specter2",
+        PAPER_PRIORITY_EXTRA_BLOCKS="e5_large_t",
         PAPER_PRIORITY_FT_BLOCK=ft_block,
         PAPER_PRIORITY_KEEP="",
         PAPER_PRIORITY_SEED="42",
@@ -48,12 +48,11 @@ def _run(source, caches, out, *args, ft_block=""):
 
 
 def _make_caches(caches: Path, papers: pd.DataFrame) -> None:
-    (caches / "external").mkdir(parents=True)
+    caches.mkdir(parents=True)
     ids = np.append(papers["id"].to_numpy()[::-1], 5000)
     features = np.random.default_rng(0).normal(size=(len(ids), 8)).astype(np.float32)
     np.savez(caches / "title_embeddings_cache.npz", ids=ids, emb_minilm=features, emb_bge=features)
     np.savez(caches / "title_emb_e5_large_t.npz", ids=ids, emb=features)
-    np.savez(caches / "external" / "s2_specter2.npz", ids=ids, emb=features, has=ids % 4 == 0)
 
 
 def test_fixed_outer_fold_predictions_and_cutoff_ignore_held_out_labels(toy_raw_dir, tmp_path):
@@ -75,9 +74,8 @@ def test_fixed_outer_fold_predictions_and_cutoff_ignore_held_out_labels(toy_raw_
         pd.read_csv(first / "data" / "raw" / "train.csv")["id"].isin(papers.loc[held, "id"]).sum()
         == 0
     )
-    with np.load(first / "artifacts" / "external" / "s2_specter2.npz") as external:
-        np.testing.assert_array_equal(external["ids"], papers["id"])
-        assert 0 < external["has"].sum() < len(papers)
+    with np.load(first / "artifacts" / "title_emb_e5_large_t.npz") as extra:
+        np.testing.assert_array_equal(extra["ids"], papers["id"])
     papers.loc[held, "Label"] = 6 - papers.loc[held, "Label"]
     papers.to_csv(source / "train.csv", index=False)
     second = tmp_path / "second"

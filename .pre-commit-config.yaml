@@ -4,8 +4,8 @@ repos:
     hooks:
       - id: check-added-large-files
         args: [--maxkb=1024]
-        # ngoại lệ có ADR-0002 (cache MiniLM/BGE-small), ADR-0004 (encoder bổ sung, dữ liệu ngoài), ADR-0005 (Qwen3-4B)
-        exclude: ^artifacts/(title_embeddings_cache|title_emb_e5_large_t|title_emb_qwen3e_4b_t|external/(s2_specter2|abstract_bge_small|tldr_bge_small))\.npz$
+        # ngoại lệ có ADR-0002 (cache MiniLM/BGE-small), ADR-0004 (encoder bổ sung)
+        exclude: ^artifacts/(title_embeddings_cache|title_emb_e5_large_t)\.npz$
       - id: detect-private-key
       - id: end-of-file-fixer
         exclude: ^reports/  # bảng/hình/submission do pipeline sinh — giữ nguyên từng byte

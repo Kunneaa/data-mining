@@ -1,10 +1,6 @@
-"""Nguồn embedding bổ sung cho khối Level-1 + k-NN riêng (bật bằng PAPER_PRIORITY_EXTRA_BLOCKS).
+"""Encoder tiêu đề bổ sung cho khối Level-1 + k-NN riêng (bật bằng PAPER_PRIORITY_EXTRA_BLOCKS).
 
-- Encoder tiêu đề lớn (forward NumPy trên snapshot HF, cache float16 artifacts/title_emb_<khoá>.npz).
-- Embedding dựng sẵn từ dữ liệu ngoài theo DOI (scripts/build_external_embeddings.py):
-  bài không có dữ liệu ngoài được điền vector trung bình của các bài có (k-NN ~ prior).
-- Embedding tiêu đề dựng sẵn ngoài pipeline bằng mô hình cần torch (scripts/build_st_title_embeddings.py,
-  môi trường uv tạm): pipeline chỉ đọc cache, không tính lại.
+Forward NumPy trên snapshot HF, cache float16 ở artifacts/title_emb_<khoá>.npz.
 """
 
 from pathlib import Path
@@ -21,23 +17,7 @@ log = get_logger(__name__)
 
 # khoá -> (thư mục snapshot trong HF hub, pooling, tiền tố văn bản, có thêm "VENUE: " hay không)
 EXTRA_TITLE_ENCODERS: dict[str, tuple[str, str, str, bool]] = {
-    "e5_large_t": ("models--intfloat--e5-large-v2", "mean", "query: ", False),  # ứng viên §5.2
-    "e5_large_vt": ("models--intfloat--e5-large-v2", "mean", "query: ", True),
-    "bge_large_t": ("models--BAAI--bge-large-en-v1.5", "cls", "", False),
-    "bge_large_vt": ("models--BAAI--bge-large-en-v1.5", "cls", "", True),
-    "gte_large_vt": ("models--thenlper--gte-large", "mean", "", True),
-    "bge_small_t": ("models--BAAI--bge-small-en-v1.5", "cls", "", False),
-}
-# khoá -> file npz (ids, emb) trong artifacts/, dựng bằng scripts/build_st_title_embeddings.py
-PRECOMPUTED_TITLE_EMBEDDINGS: dict[str, str] = {
-    "qwen3e_06b_t": "title_emb_qwen3e_06b_t.npz",  # Qwen/Qwen3-Embedding-0.6B, instruction chủ đề
-    "qwen3e_4b_t": "title_emb_qwen3e_4b_t.npz",  # Qwen/Qwen3-Embedding-4B, như trên, float16
-}
-# khoá -> file npz (ids, emb, has) trong artifacts/
-EXTERNAL_EMBEDDINGS: dict[str, str] = {
-    "s2_specter2": "external/s2_specter2.npz",
-    "abstract_bge_small": "external/abstract_bge_small.npz",
-    "tldr_bge_small": "external/tldr_bge_small.npz",
+    "e5_large_t": ("models--intfloat--e5-large-v2", "mean", "query: ", False),
 }
 
 
@@ -82,41 +62,8 @@ def load_or_compute_extra_title_embeddings(full: pd.DataFrame, key: str) -> np.n
     return emb.astype(np.float32)
 
 
-def _load_external(full: pd.DataFrame, key: str) -> np.ndarray:
-    path = Path(ARTIFACTS_DIR) / EXTERNAL_EMBEDDINGS[key]
-    cache = np.load(path) if path.exists() else None
-    if cache is None or not np.array_equal(cache["ids"], full["id"].values):
-        log.warning("External embedding %s missing or misaligned: block %s is set to 0.", path, key)
-        return np.zeros((len(full), 1), dtype=np.float32)
-    emb = cache["emb"].astype(np.float32)
-    has = cache["has"].astype(bool)
-    if not has.any():
-        log.warning("External embedding %s has no rows with data: block %s is set to 0.", path, key)
-        return np.zeros((len(full), 1), dtype=np.float32)
-    emb[~has] = emb[has].mean(axis=0)
-    return emb
-
-
-def _load_precomputed(full: pd.DataFrame, key: str) -> np.ndarray:
-    path = Path(ARTIFACTS_DIR) / PRECOMPUTED_TITLE_EMBEDDINGS[key]
-    cache = np.load(path) if path.exists() else None
-    if cache is None or not np.array_equal(cache["ids"], full["id"].values):
-        log.warning(
-            "Precomputed embedding %s missing or misaligned (scripts/build_st_title_embeddings.py "
-            "builds it): block %s is set to 0.",
-            path,
-            key,
-        )
-        return np.zeros((len(full), 1), dtype=np.float32)
-    return cache["emb"].astype(np.float32)
-
-
 def load_extra_embeddings(full: pd.DataFrame, key: str) -> np.ndarray:
-    """Ma trận embedding (n_rows, d) của nguồn bổ sung `key` (encoder tiêu đề hoặc dữ liệu ngoài)."""
-    if key in EXTRA_TITLE_ENCODERS:
-        return load_or_compute_extra_title_embeddings(full, key)
-    if key in PRECOMPUTED_TITLE_EMBEDDINGS:
-        return _load_precomputed(full, key)
-    if key in EXTERNAL_EMBEDDINGS:
-        return _load_external(full, key)
-    raise KeyError(f"Unknown extra embedding block {key!r}")
+    """Ma trận embedding (n_rows, d) của encoder tiêu đề bổ sung `key`."""
+    if key not in EXTRA_TITLE_ENCODERS:
+        raise KeyError(f"Unknown extra embedding block {key!r}")
+    return load_or_compute_extra_title_embeddings(full, key)

@@ -1,7 +1,7 @@
 """Chấm pipeline trên holdout ngoài, tách nhãn holdout khỏi huấn luyện và chọn cutoff.
 
 Chạy từ gốc repo, ví dụ:
-  uv run --env-file configs/e5large-keep056.env python scripts/outer_validation.py --output /tmp/e5-check
+  PAPER_PRIORITY_EXTRA_BLOCKS=e5_large_t uv run python scripts/outer_validation.py --output /tmp/e5-check
 
 Chạy lại với --holdout-ids /tmp/e5-check/holdout_ids.csv để dùng đúng các bài đó.
 Dùng --early-only để giữ riêng toàn bộ bài id < 713 thay cho holdout phân tầng trên pool.
@@ -123,8 +123,6 @@ def _stage_embedding(source: Path, dest: Path, ids: np.ndarray, fields: tuple[st
         if (pos < 0).any():
             raise ValueError(f"Reference cache lacks some cohort IDs: {source}")
         arrays = {name: cache[name][pos] for name in fields}
-    if "has" in arrays and not arrays["has"].any():
-        raise ValueError(f"No external embedding rows for this cohort: {source}")
     dest.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(dest, ids=ids, **arrays)
 
@@ -135,12 +133,8 @@ def _stage_embeddings(dest: Path, ids: np.ndarray) -> None:
     for key in EXTRA_BLOCKS:
         if not re.fullmatch(r"[a-z0-9_]+", key):
             raise ValueError(f"Invalid embedding key: {key!r}")
-        external = Path("external") / f"{key}.npz"
-        if (source / external).exists():
-            _stage_embedding(source / external, dest / external, ids, ("emb", "has"))
-        else:
-            title = f"title_emb_{key}.npz"
-            _stage_embedding(source / title, dest / title, ids, ("emb",))
+        title = f"title_emb_{key}.npz"
+        _stage_embedding(source / title, dest / title, ids, ("emb",))
 
 
 def _stage_ft_cache(
@@ -232,7 +226,7 @@ def _create_stage(
         holdout_ids = stage / "holdout_ids.csv"
         holdout[["id"]].to_csv(holdout_ids, index=False)
         paths = [holdout_ids, *(raw / name for name in STAGED_FILES)]
-        paths += sorted((stage / "artifacts").rglob("*.npz"))
+        paths += sorted((stage / "artifacts").glob("*.npz"))
         staged_sha256 = {str(path.relative_to(stage)): _sha256(path.read_bytes()) for path in paths}
         for path in stage.iterdir():
             path.rename(out / path.name)

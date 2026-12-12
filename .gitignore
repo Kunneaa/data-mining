@@ -20,10 +20,8 @@ data/*
 !data/.gitkeep
 artifacts/*
 !artifacts/title_embeddings_cache.npz
-# ADR-0004: cache encoder bổ sung + dữ liệu ngoài dẫn xuất (không commit JSONL thô có abstract)
+# ADR-0004: cache encoder tiêu đề bổ sung
 !artifacts/title_emb_e5_large_t.npz
-# ADR-0005: cache Qwen3-Embedding-4B của bài final T2 (configs/e5-qwen4b-tuned.env)
-!artifacts/title_emb_qwen3e_4b_t.npz
 # ADR-0008: cache dự đoán của encoder fine-tune trong fold, seed 42 (configs/e5-bgeft.env)
 !artifacts/title_ft_bge_small_ft_s42.npz
 # ADR-0008 (cùng loại): ba cache của bài final AVG3 seed 42 (configs/e5-avg3.env, REPORT §5.2.2); ft_avg3 = TB của
@@ -31,12 +29,6 @@ artifacts/*
 !artifacts/title_ft_bge_base_ft_s42.npz
 !artifacts/title_ft_deberta_v3_base_ft_s42.npz
 !artifacts/title_ft_ft_avg3_s42.npz
-!artifacts/external/
-artifacts/external/*
-!artifacts/external/s2_specter2.npz
-!artifacts/external/abstract_bge_small.npz
-!artifacts/external/tldr_bge_small.npz
-!artifacts/external/external_metadata.csv
 models/*.pt
 models/*.pkl
 reports/**/*.html

@@ -1,4 +1,4 @@
-"""Nguồn embedding bổ sung: encoder tiêu đề (cache float16, bỏ dấu, số head từ config) và cache ngoài."""
+"""Nguồn embedding bổ sung: encoder tiêu đề (cache float16, bỏ dấu, số head từ config)."""
 
 import logging
 
@@ -43,17 +43,6 @@ def test_title_encoder_preserves_cache_for_other_ids(sandbox) -> None:
     assert cache_path.read_bytes() == original
 
 
-def test_external_cache_fills_missing_rows_with_mean(sandbox, monkeypatch) -> None:
-    (sandbox / "external").mkdir()
-    emb = np.array([[1.0, 0.0], [0.0, 1.0], [0.0, 0.0]], dtype=np.float16)
-    np.savez(
-        sandbox / "external" / "ext.npz", ids=np.array([1, 2, 3]), emb=emb, has=np.array([1, 1, 0])
-    )
-    monkeypatch.setitem(extra_embeddings.EXTERNAL_EMBEDDINGS, "ext", "external/ext.npz")
-    out = load_extra_embeddings(pd.DataFrame({"id": [1, 2, 3]}), "ext")
-    np.testing.assert_allclose(out[2], [0.5, 0.5])
-
-
 def test_unknown_block_raises() -> None:
     with pytest.raises(KeyError):
         load_extra_embeddings(FULL, "no_such_block")
@@ -80,29 +69,11 @@ def test_encode_texts_uses_refs_main_snapshot(tmp_path, monkeypatch, write_tiny_
     np.testing.assert_allclose(got, want)
 
 
-def test_external_cache_without_any_row_is_zero_not_nan(sandbox, monkeypatch, caplog) -> None:
-    (sandbox / "external").mkdir()
-    np.savez(
-        sandbox / "external" / "none.npz",
-        ids=np.array([1, 2]),
-        emb=np.ones((2, 3), dtype=np.float16),
-        has=np.array([0, 0]),
-    )
-    monkeypatch.setitem(extra_embeddings.EXTERNAL_EMBEDDINGS, "none", "external/none.npz")
-    with caplog.at_level(logging.WARNING):
-        out = load_extra_embeddings(pd.DataFrame({"id": [1, 2]}), "none")
-    assert np.isfinite(out).all()
-    assert "no rows" in caplog.text
-
-
-def test_precomputed_cache_is_read_and_misalignment_gives_zeros(
+def test_missing_cache_and_snapshot_gives_zeros_with_a_warning(
     sandbox, monkeypatch, caplog
 ) -> None:
-    emb = np.array([[0.6, 0.8], [1.0, 0.0]], dtype=np.float16)
-    np.savez(sandbox / "title_emb_pre.npz", ids=np.array([1, 2]), emb=emb)
-    monkeypatch.setitem(extra_embeddings.PRECOMPUTED_TITLE_EMBEDDINGS, "pre", "title_emb_pre.npz")
-    np.testing.assert_allclose(load_extra_embeddings(FULL, "pre"), emb.astype(np.float32))
+    monkeypatch.setattr(extra_embeddings, "HF_HUB_DIR", str(sandbox / "empty-hub"))
     with caplog.at_level(logging.WARNING):
-        out = load_extra_embeddings(pd.DataFrame({"id": [2, 1]}), "pre")  # thứ tự id khác cache
+        out = load_extra_embeddings(FULL, "tiny")
     assert out.shape == (2, 1) and not out.any()
-    assert "missing or misaligned" in caplog.text
+    assert "set to 0" in caplog.text

@@ -1,12 +1,12 @@
 """Kiểm rò rỉ nhãn của scripts/build_ft_title_oof.py (REPORT §5.2.1). Cần torch như script đó:
-  uv run --with torch --with sentence-transformers python scripts/check_ft_title_oof.py [--model e5_large]
+  uv run --with torch --with sentence-transformers python scripts/check_ft_title_oof.py [--model bge_base]
 Chạy trên CPU (tất định) với lịch huấn luyện thu nhỏ (2 mô hình trong fold, tối đa 2 epoch; logic giữ
 nguyên), 200 hàng tham chiếu và 60 hàng đánh giá lấy từ train:
   A. đổi nhãn của hàng đánh giá -> dự đoán của chính chúng không đổi một bit nào;
   B. đổi nhãn của hàng tham chiếu -> dự đoán đổi (đối chứng dương);
   C. fit thêm một fold có nhãn của hàng đánh giá rồi chạy lại fold cũ -> y nguyên, tức mỗi lần fit bắt
      đầu lại từ trọng số pretrained và không mang trạng thái từ fold trước sang.
-Khoảng 1 phút (bge_small), 5 phút (e5_large); in ba độ lệch lớn nhất và thoát với mã khác 0 nếu một kiểm tra hỏng.
+Khoảng 1 phút (bge_small); in ba độ lệch lớn nhất và thoát với mã khác 0 nếu một kiểm tra hỏng.
 """
 
 import argparse
@@ -39,10 +39,10 @@ def main() -> None:
     weights = early_paper_weights(full["id"].to_numpy())
 
     def predict(y: np.ndarray, model: ft.TitleOrdinalModel | None = None) -> np.ndarray:
-        model = model or ft.TitleOrdinalModel(snapshot, titles, y, weights, "cpu", backbone)
+        model = model or ft.TitleOrdinalModel(snapshot, titles, y, weights, "cpu")
         return ft.fold_predictions(model, ref, [ev], seed=7)[0]
 
-    base_model = ft.TitleOrdinalModel(snapshot, titles, labels, weights, "cpu", backbone)
+    base_model = ft.TitleOrdinalModel(snapshot, titles, labels, weights, "cpu")
     base = predict(labels, base_model)
     flipped_eval, flipped_ref = labels.copy(), labels.copy()
     flipped_eval[ev] = 6.0 - flipped_eval[ev]
