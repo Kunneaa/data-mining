@@ -31,11 +31,11 @@ src/paper_priority/
   modules/training/        # 3x5 repeated CV stacking, Level-2 learners, extra title blocks, submission
   modules/reporting/       # tables and figures of REPORT.md
   shared/                  # settings (environment or .env), logging
-configs/                   # one *.env per reproducible submission
+configs/                   # three final configurations (F, AVG3, Blend)
 scripts/                   # cache builders, validation checks, report tables (§6)
 data/raw/                  # Kaggle files (not in git)
-artifacts/                 # committed title-embedding and fine-tuned-encoder caches; submission.csv is generated
-reports/                   # submissions/ (exact uploaded CSVs), tables/, figures/
+artifacts/                 # embedding, fine-tuned and Package V2 caches, plus the generated submission.csv
+reports/                   # submissions/ (three final CSVs), tables/ and figures/ (report evidence)
 docs/                      # dev-guide.md (repository rules), public-observations.md (uploads made only to observe)
 tests/                     # pytest, one folder per module
 ```
@@ -63,12 +63,13 @@ The git tag `archive/full-experiments` keeps the fuller report and the code, con
 - Hardware: Apple M1 Pro (10 cores, 32 GB RAM), macOS 27.2, CPU only. A run takes 2–5 minutes, the tests about a minute.
 - **Determinism.** With the default thread settings, every file of §4 is reproduced byte for byte on this machine. With one BLAS/OpenMP thread, or on another platform, the files with the e5-large block can reorder a few near-tied papers (Spearman `≥ 0.9999`); a Linux/arm64 replay of F kept 346 papers, 345 of them in common.
 
-## 4. Reproduce the submissions
+## 4. Reproduce the three final submissions
 
-Run from the repository root. Every run overwrites `artifacts/submission.csv`.
+Run from the repository root. Choose one configuration from the table. Each run writes `artifacts/submission.csv` and leaves the three original CSVs in `reports/submissions/` intact.
 
 ```bash
-PAPER_PRIORITY_REPORTS_DIR=$(mktemp -d) uv run --env-file configs/<name>.env paper_priority
+name=blend-avg3-pkgv2  # or e5-bgeft, e5-avg3
+PAPER_PRIORITY_REPORTS_DIR=$(mktemp -d) uv run --env-file "configs/$name.env" paper_priority
 shasum -a 256 artifacts/submission.csv
 ```
 
@@ -77,11 +78,10 @@ shasum -a 256 artifacts/submission.csv
 | `e5-bgeft` (F) | `2026-11-25-e5-bgeft-keep058.csv` | `58870182`, **final set** | 0.66474 | `320979c8f5ad64d2410102ebf994d9b13d30debac4526d17fc271eb3bc02b8ff` |
 | `e5-avg3` (AVG3) | `2026-12-03-f-avg3-s42.csv` | `59323710`, **final set** | 0.66310 | `d1b70e2c9e8fb602008ae47eae4af1a56f618487f106a083df1e77b0d2085c3d` |
 | `blend-avg3-pkgv2` (AVG3 + Package V2, REPORT §5.2.5) | `2026-12-13-blend-avg3-pkgv2-s42.csv` | `59784272`, **final set** | 0.67286 | `2a7def3d636bdbc31b2dd75cd2040012acbf8552e3c712a474b91a766edce9d6` |
-| `v4` (all defaults) | `2026-11-18-v4-keep056.csv` | `58539814`, baseline of the report | 0.65318 | `83492dcdb23729b5271d4e8e6dcd1954fe311110521143a6cdd04a414490e558` |
 
-- `uv run paper_priority` without a configuration runs v4 and rewrites the tracked `reports/tables/` and `reports/figures/`, which document v4. The other configurations should write to a temporary `PAPER_PRIORITY_REPORTS_DIR`, as above.
-- Do not change `PAPER_PRIORITY_ARTIFACTS_DIR`: the committed caches are read from `artifacts/`.
-- Every other file we uploaded from this repository was dropped from the final set or never entered it. The CSVs of those uploaded up to 2026-11-30, with the configurations that rebuild five of them, are at the git tag `archive/full-experiments`, except three files of 2026-11-18 that are lost (REPORT §5.5); those uploaded later are not in the repository. Kaggle identifiers are in REPORT §5.5 and [`docs/public-observations.md`](docs/public-observations.md).
+**Report baseline.** With all switches off, `uv run paper_priority` runs v4 and regenerates its tracked tables and figures. Use the temporary reports directory shown above for the three final runs. Keep `PAPER_PRIORITY_ARTIFACTS_DIR` at its default so the pipeline can read the committed caches. The original v4 CSV and configuration remain at Git tag `archive/full-experiments`. See REPORT §5.5 for submission history.
+
+**Reading the blend results.** One run builds AVG3 in memory and fits the Package V2 stacking layer on cached predictions from 27 models. It aligns both lists by ID and averages their percentile ranks with equal weights. AVG3 keeps 322 papers and Package V2 keeps 358, so the blend keeps 340. The tables and figures describe AVG3 before this step. Use the log entry `Partner blend OOF [blend]` for the blended score on 200 simulated splits. REPORT §5.2.5 uses 500 paired splits.
 
 **Switches.** All are off by default; the configurations combine them.
 
@@ -89,15 +89,25 @@ shasum -a 256 artifacts/submission.csv
 |---|---|
 | `PAPER_PRIORITY_EXTRA_BLOCKS=e5_large_t` | adds a 13-column Level-1 + k-NN block on e5-large title embeddings |
 | `PAPER_PRIORITY_FT_BLOCK=<key>` | adds four out-of-fold `P(y>k)` columns of a title encoder fine-tuned inside each fold, read from `artifacts/title_ft_<key>_s<seed>.npz` |
-| `PAPER_PRIORITY_PARTNER_BLEND=pkg_v2` | averages the final ranks with those of Package V2, a teammate's 27-model pipeline, read from `artifacts/pkg_v2_preds.npz` |
+| `PAPER_PRIORITY_PARTNER_BLEND=pkg_v2` | enables the rank blend using the cached predictions in `artifacts/pkg_v2_preds.npz` |
 | `PAPER_PRIORITY_ANALYSIS=1` | adds the nested cutoff check, the group ablation and the out-of-fold tables; the submission is unchanged (about 20 min) |
 
-**Rebuilding the fine-tuned caches.** PyTorch is not a project dependency, and fine-tuning on a GPU is not bit-reproducible, so the committed caches are the reference and a rebuilt cache gives a slightly different file. The builder refuses to overwrite a cache; write to another `PAPER_PRIORITY_ARTIFACTS_DIR` to compare.
+**Checking AVG3.** To rebuild the average without training, copy the three seed-42 caches to a temporary folder. The script checks IDs, folds and training targets before averaging each of the four probabilities.
 
 ```bash
-uv run --with torch --with sentence-transformers python scripts/build_ft_title_oof.py --model bge_small   # or bge_base; deberta_v3_base also needs --with sentencepiece --with protobuf
-uv run python scripts/average_ft_caches.py --help   # AVG3 = mean of the three
+work=$(mktemp -d)
+cp artifacts/title_ft_{bge_small,bge_base,deberta_v3_base}_ft_s42.npz "$work/"
+PAPER_PRIORITY_ARTIFACTS_DIR="$work" PAPER_PRIORITY_SEED=42 uv run python scripts/average_ft_caches.py \
+  --members bge_small_ft,bge_base_ft,deberta_v3_base_ft
 ```
+
+**Retraining one encoder.** Use a fresh output folder for each experiment. The builder refuses to overwrite existing caches. GPU training can produce slightly different predictions, so the original caches remain the reference.
+
+```bash
+PAPER_PRIORITY_ARTIFACTS_DIR=$(mktemp -d) uv run --with torch --with sentence-transformers python scripts/build_ft_title_oof.py --model bge_small
+```
+
+For BGE-base use `--model bge_base`. For DeBERTa use `--model deberta_v3_base` and add `--with sentencepiece --with protobuf` before `python`.
 
 ## 5. Validation and expected results
 
@@ -134,7 +144,7 @@ uv run python scripts/build_dm_tables.py
 
 ## 6. Scripts
 
-Run as `uv run python scripts/<name>.py`; `--help` lists the options.
+Run Python scripts from the repository root with `uv run python scripts/<name>.py`. Sections 4 and 7 give the extra dependencies and commands for training.
 
 | Script | Purpose |
 |---|---|
@@ -149,7 +159,7 @@ Run as `uv run python scripts/<name>.py`; `--help` lists the options.
 
 The scripts that chose the final set (`compare_runs.py`, `early_rows_check.py`, `final_set_sim.py`, `compare_holdout_sets.py`) are no longer needed to rebuild it; their last version is at commit `b9946fc`.
 
-Checks: `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run lint-imports`. The tests cover the metric against the Evaluation page, the cutoff search against an exhaustive scan, label-flip leakage checks, and an end-to-end run on synthetic data that needs no Kaggle file.
+Run `uv run pytest` for the tests, including the three CSV checksums and a full run on synthetic data. The [development guide](docs/dev-guide.md) lists all checks and the command to reproduce v4 and the three submissions against their stored references.
 
 ## 7. External resources (Rules §7)
 
@@ -164,13 +174,15 @@ Checks: `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, 
 **External metadata.** Only the blend uses it: abstracts, topics, keywords and authors from OpenAlex and Crossref, matched by DOI or title (REPORT §6.5). The committed `artifacts/pkg_v2_preds.npz` is enough to rebuild the submission. To rebuild that cache from the raw data, choose a new artifacts folder so that the committed cache is not touched:
 
 ```bash
-export PAPER_PRIORITY_ARTIFACTS_DIR="$HOME/pkgv2-rebuild"
-bash scripts/package_v2/train_all.sh
-uv run python scripts/build_partner_cache.py
-unset PAPER_PRIORITY_ARTIFACTS_DIR
+(
+  export PAPER_PRIORITY_ARTIFACTS_DIR="$HOME/pkgv2-rebuild"
+  bash scripts/package_v2/train_all.sh && uv run python scripts/build_partner_cache.py
+)
 ```
 
-`train_all.sh` downloads the metadata (a little over an hour at the public rate limit), then trains the 27 models (about 11 hours on an Apple M1 Pro); `build_partner_cache.py` writes `pkg_v2_preds.npz` in that folder. The script runs the modules of `scripts/package_v2/` one after the other in a temporary `uv` environment with pinned versions (PyTorch, LightGBM, XGBoost and CatBoost are not dependencies of this project), and continues after an interruption. Set `PACKAGE_V2_CONTACT` to an email address if you want to identify yourself to the two metadata APIs. Their answers change over time, and the metadata is not redistributed because it contains abstracts, so a rebuilt cache can differ from the committed one (REPORT §5.2.5).
+`train_all.sh` downloads metadata in about an hour and trains the 27 models in about 11 hours on an Apple M1 Pro. On restart it skips completed steps in the same directory. The separate training environment pins PyTorch, LightGBM, CatBoost and XGBoost 3.2.0. The main pipeline uses XGBoost 3.4.1. The last command writes `pkg_v2_preds.npz`.
+
+Optionally set `PACKAGE_V2_CONTACT` to an email address for the metadata APIs. Their responses can change over time. We do not redistribute the abstracts, so rebuilt predictions can differ from the committed cache (REPORT §5.2.5).
 
 **Use of test metadata.** TF-IDF vocabularies, SVD, clusterings, the co-author graph, block positions and title embeddings are computed on train and test metadata together, without labels. No test label or leaderboard score is used as a feature. Resources used only by experiments are cited in REPORT §6.5.
 

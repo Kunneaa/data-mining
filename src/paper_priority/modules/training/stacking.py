@@ -3,6 +3,7 @@
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from itertools import batched
 from pathlib import Path
 
 import numpy as np
@@ -24,7 +25,6 @@ from paper_priority.modules.featurize import (
 )
 from paper_priority.modules.modeling import Level1Params
 from paper_priority.modules.reporting import (
-    PoolPredictions,
     export_cluster_profiles,
     export_top_association_rules,
     generate_report_figures,
@@ -40,12 +40,12 @@ from paper_priority.shared.config import (
 )
 from paper_priority.shared.logger import get_logger
 
-from .ablation import EKNN_DIM, L1_DIM, AblationSetup, RepeatMeta, feature_groups, run_analysis
+from .ablation import EKNN_DIM, AblationSetup, RepeatMeta, feature_groups, run_analysis
 from .calibration import calibrate, log_scores, validation_summary
-from .embedding_blocks import BLOCK_DIM, embedding_block_features
-from .finetuned_block import FT_BLOCK_DIM, finetuned_block_features
+from .embedding_blocks import embedding_block_features
+from .finetuned_block import finetuned_block_features
 from .level1_cv import RepeatSplit, binary_ridge_worth, combine_ordinal, level1_oof
-from .level2 import BLEND_WEIGHTS, LEVEL2_MODELS, fit_level2_fold
+from .level2 import LEVEL2_MODELS, Pair, blend_level2, fit_level2_fold
 from .partner_blend import blend_with_partner
 from .submission import build_submission, export_error_analysis, log_submission
 
@@ -60,7 +60,6 @@ JOINT_EMB_SCALE = 0.35
 FT_KEYS = [FT_BLOCK] if FT_BLOCK else []
 
 FoldRows = Callable[[np.ndarray, np.ndarray], tuple[np.ndarray, np.ndarray]]
-Pair = tuple[np.ndarray, np.ndarray]  # (gain, worthwhile)
 
 
 @dataclass(frozen=True)
@@ -184,48 +183,26 @@ def _level2_repeat(
             _accumulate(acc, name, test_pair, split.test, N_SPLITS * N_REPEATS)
 
 
-def _blend(acc: dict[str, Pair]) -> Pair:
-    """Trộn cuối: khối joint + ba bộ học Level-2 theo BLEND_WEIGHTS (cùng thứ tự cộng như bản nộp)."""
-    names = ("jt", *LEVEL2_MODELS)
-    out = []
-    for part in (0, 1):
-        total = BLEND_WEIGHTS[names[0]] * acc[names[0]][part]
-        for name in names[1:]:
-            total = total + BLEND_WEIGHTS[name] * acc[name][part]
-        out.append(total)
-    return out[0], out[1]
-
-
 def _run_repeats(
     inp: _Inputs, train_idx: np.ndarray, test_idx: np.ndarray
 ) -> tuple[dict[str, Pair], list[RepeatMeta], int]:
     """CV lặp 3x5: (gain, worthwhile) TB qua các lần lặp của từng trụ cột và bộ học Level-2, đầu vào
     Level-2 từng lần lặp (khi PAPER_PRIORITY_ANALYSIS) và số cột core của ma trận meta."""
-    strat_key = (
-        inp.full.loc[train_idx, "venue"]
-        + "_"
-        + inp.full.loc[train_idx, "Label"].astype(int).astype(str)
-    )
-    folds_all = list(
-        RepeatedStratifiedKFold(n_splits=N_SPLITS, n_repeats=N_REPEATS, random_state=SEED).split(
-            train_idx, strat_key
-        )
-    )
-    # 14 cột Level-1 + 39 chéo + 7 k-NN (+13 mỗi khối bổ sung, +4 khối fine-tune) cho Linear Stacker
-    core_dim = L1_DIM + CROSS_DIM + EKNN_DIM + BLOCK_DIM * len(inp.extra_embs)
-    core_dim += FT_BLOCK_DIM * len(FT_KEYS)
+    train = inp.full.loc[train_idx]
+    strat_key = train["venue"] + "_" + train["Label"].astype(int).astype(str)
+    cv = RepeatedStratifiedKFold(n_splits=N_SPLITS, n_repeats=N_REPEATS, random_state=SEED)
     acc_names = ("tf", "em", "jt", "rule", "clust", *inp.extra_embs, *FT_KEYS, *LEVEL2_MODELS)
     acc: dict[str, Pair] = {
         k: (np.zeros(len(inp.full)), np.zeros(len(inp.full))) for k in acc_names
     }
     repeat_meta: list[RepeatMeta] = []  # chỉ giữ khi PAPER_PRIORITY_ANALYSIS (ablation theo nhóm)
-    for rep_idx in range(N_REPEATS):
-        split = RepeatSplit(
-            folds_all[rep_idx * N_SPLITS : (rep_idx + 1) * N_SPLITS], train_idx, test_idx
-        )
+    for rep_idx, folds in enumerate(batched(cv.split(train_idx, strat_key), N_SPLITS)):
+        split = RepeatSplit(folds, train_idx, test_idx)
         x_meta, pillars = _meta_features(inp, split, rep_idx)
+        # Bộ tuyến tính dùng tất cả các cột trừ metadata tĩnh ở cuối ma trận.
+        core_dim = x_meta.shape[1] - inp.f_static.shape[1]
         if ANALYSIS:
-            repeat_meta.append(RepeatMeta(x_meta, *pillars["jt"], list(split.folds)))
+            repeat_meta.append(RepeatMeta(x_meta, *pillars["jt"], list(folds)))
         _level2_repeat(x_meta, core_dim, inp.full, split, rep_idx, acc)
         for name, pair in pillars.items():
             _accumulate(acc, name, pair, slice(None), N_REPEATS)
@@ -241,9 +218,10 @@ def run_cv_and_predict(full: pd.DataFrame, sub_df: pd.DataFrame) -> None:
     artifacts_dir.mkdir(parents=True, exist_ok=True)
 
     inp, reps, is_frontmatter = _prepare_inputs(full)
-    train_idx = np.where(full["is_test"] == 0)[0]
-    pool_idx = np.where((full["is_test"] == 0) & (full["id"] >= TARGET_MIN_ID))[0]
-    test_idx = np.where(full["is_test"] == 1)[0]
+    train = full["is_test"] == 0
+    train_idx = np.flatnonzero(train)
+    pool_idx = np.flatnonzero(train & (full["id"] >= TARGET_MIN_ID))
+    test_idx = np.flatnonzero(full["is_test"] == 1)
 
     rules_df = export_top_association_rules(
         full,
@@ -257,37 +235,36 @@ def run_cv_and_predict(full: pd.DataFrame, sub_df: pd.DataFrame) -> None:
     )
 
     acc, repeat_meta, core_dim = _run_repeats(inp, train_idx, test_idx)
-    ens_g, ens_w = _blend(acc)
+    ensemble = blend_level2(acc)
 
     # Đánh giá và chọn ngưỡng chỉ trên pool id >= 713
-    pool, scores = calibrate(full, pool_idx, is_frontmatter[pool_idx], (ens_g, ens_w))
-    g_val, w_val = ens_g[pool_idx], ens_w[pool_idx]
+    pool, scores = calibrate(full, pool_idx, is_frontmatter[pool_idx], ensemble)
     acc_pool = {k: (g[pool_idx], w[pool_idx]) for k, (g, w) in acc.items()}
     block_keys = [*inp.extra_embs, *FT_KEYS]
-    summary_df = validation_summary(pool, acc_pool, (g_val, w_val), block_keys)
+    summary_df = validation_summary(pool, acc_pool, block_keys)
     summary_df.to_csv(tables_dir / "validation_summary.csv", index=False)
 
-    kept_val = keep_mask(g_val, w_val, pool.is_fm, pool.beta, pool.keep)
+    kept_val = keep_mask(pool.g, pool.w, pool.is_fm, pool.beta, pool.keep)
     export_error_analysis(
-        full, pool_idx, (g_val, w_val), kept_val, tables_dir / "error_analysis.csv"
+        full, pool_idx, (pool.g, pool.w), kept_val, tables_dir / "error_analysis.csv"
     )
-    pool_preds = PoolPredictions(pool.y, pool.ids, g_val, w_val, pool.is_fm, pool.beta, pool.keep)
-    generate_report_figures(full, pool_preds, summary_df, cluster_df, rules_df)
+    generate_report_figures(full, pool, summary_df, cluster_df, rules_df)
     if ANALYSIS:
         setup = AblationSetup(
             full, train_idx, pool_idx, core_dim, is_frontmatter, (pool.beta, pool.keep)
         )
         groups = feature_groups(list(inp.extra_embs), FT_KEYS)
-        run_analysis(setup, repeat_meta, (ens_g, ens_w), groups, str(tables_dir))
+        run_analysis(setup, repeat_meta, ensemble, groups, str(tables_dir))
 
     front_t = is_frontmatter[test_idx]
-    kept_t = keep_mask(ens_g[test_idx], ens_w[test_idx], front_t, pool.beta, pool.keep)
-    sub_out = build_submission(sub_df, full.loc[test_idx, "id"].values, ens_g[test_idx], kept_t)
+    g_test, w_test = (values[test_idx] for values in ensemble)
+    kept_t = keep_mask(g_test, w_test, front_t, pool.beta, pool.keep)
+    sub_out = build_submission(sub_df, full.loc[test_idx, "id"].values, g_test, kept_t)
     if PARTNER_BLEND:  # trộn hạng với Package V2; mặc định tắt
         sub_out = blend_with_partner(
             sub_out,
             full.loc[train_idx].set_index("id")["Label"],
-            pd.Series(cutoff_priority(g_val, w_val, pool.is_fm, pool.beta, pool.keep), pool.ids),
+            pd.Series(cutoff_priority(pool.g, pool.w, pool.is_fm, pool.beta, pool.keep), pool.ids),
             artifacts_dir / f"{PARTNER_BLEND}_preds.npz",
         )
     sub_path = artifacts_dir / "submission.csv"

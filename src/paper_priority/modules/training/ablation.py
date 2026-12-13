@@ -29,7 +29,7 @@ from paper_priority.shared.logger import get_logger
 
 from .embedding_blocks import BLOCK_DIM
 from .finetuned_block import FT_BLOCK_DIM
-from .level2 import BLEND_WEIGHTS, LEVEL2_MODELS, fit_level2_fold
+from .level2 import LEVEL2_MODELS, blend_level2, fit_level2_fold
 
 log = get_logger(__name__)
 
@@ -108,12 +108,8 @@ def _repeat_oof(
         )
         for m in LEVEL2_MODELS:
             preds[m][0][ev], preds[m][1][ev] = out[m][0]
-    weights = {k: v for k, v in BLEND_WEIGHTS.items() if not (drop_joint and k == "jt")}
-    total = sum(weights.values()) if drop_joint else 1.0
-    sources = {"jt": (rep.jt_g, rep.jt_w), **preds}
-    g = sum(weights[k] / total * sources[k][0] for k in weights)
-    w = sum(weights[k] / total * sources[k][1] for k in weights)
-    return g, w
+    preds["jt"] = (rep.jt_g, rep.jt_w)
+    return blend_level2(preds, drop_joint=drop_joint)
 
 
 def _fold_metrics(

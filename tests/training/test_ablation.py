@@ -11,9 +11,30 @@ from paper_priority.modules.training import (
     FT_BLOCK_DIM,
     AblationSetup,
     RepeatMeta,
+    ablation,
     feature_groups,
     run_group_ablation,
 )
+
+
+def test_ablation_renormalizes_only_when_joint_is_removed(monkeypatch) -> None:
+    rows = np.arange(3)
+    full = pd.DataFrame({"id": rows})
+    setup = AblationSetup(full, rows, rows, 4, np.zeros(3), (0.5, 0.6))
+    rep = RepeatMeta(np.ones((3, 4)), rows + 1.0, rows + 2.0, [(rows[:0], rows)])
+    other = {"hgb": 0.20, "xgb": 0.25, "lin": 0.45}
+
+    def predict(*args, **kwargs):
+        return {name: [(axis, -axis)] for name, axis in zip(other, np.eye(3), strict=True)}
+
+    monkeypatch.setattr(ablation, "fit_level2_fold", predict)
+    weights = np.array(list(other.values()))
+    gain, worth = ablation._repeat_oof(setup, 0, rep, np.array([], dtype=int), False)
+    np.testing.assert_array_equal(gain, weights + 0.10 * rep.jt_g)
+    np.testing.assert_array_equal(worth, -weights + 0.10 * rep.jt_w)
+    gain, worth = ablation._repeat_oof(setup, 0, rep, np.array([0, 1]), True)
+    np.testing.assert_array_equal(gain, weights / 0.90)
+    np.testing.assert_array_equal(worth, -weights / 0.90)
 
 
 def test_feature_groups_cover_every_meta_column_exactly_once() -> None:

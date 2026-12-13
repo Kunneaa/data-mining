@@ -1,7 +1,5 @@
 """Chọn ngưỡng priority = 0 trên pool id >= 713 và bảng chấm từng trụ cột (validation_summary.csv)."""
 
-from dataclasses import dataclass
-
 import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
@@ -15,50 +13,43 @@ from paper_priority.modules.evaluation import (
     select_cutoff,
     shifted_gain,
 )
+from paper_priority.modules.reporting import PoolPredictions
 from paper_priority.shared.logger import get_logger
+
+from .level2 import Pair
 
 log = get_logger(__name__)
 
-Pair = tuple[np.ndarray, np.ndarray]  # (gain, worthwhile)
 
-
-@dataclass(frozen=True)
-class PoolEval:
-    """Pool đánh giá (id >= 713) và ngưỡng đã chọn: chấm từng trụ cột của bảng validation_summary."""
-
-    y: np.ndarray
-    ids: np.ndarray
-    is_fm: np.ndarray
-    beta: float
-    keep: float
-
-    def stage_row(self, name: str, g: np.ndarray, w: np.ndarray, apply_cutoff: bool) -> dict:
-        prio = (
-            cutoff_priority(g, w, self.is_fm, self.beta, self.keep)
-            if apply_cutoff
-            else shifted_gain(g, g.min())
-        )
-        s_raw, q_raw, r_raw = compute_competition_metric(self.y, prio, self.ids)
-        priv_m, priv_std, _, _ = evaluate_private_splits(self.y, prio, self.ids)
-        auc_w = roc_auc_score((self.y > 1).astype(int), w) if np.std(w) > 1e-9 else 0.5
-        rmse_g = float(np.sqrt(mean_squared_error((self.y - 1.0) / 4.0, g)))
-        sp_corr = float(spearmanr(self.y, g).statistic) if np.std(g) > 1e-9 else 0.0
-        return {
-            "model": name,
-            "val_score_raw": round(s_raw, 4),
-            "val_Q": round(q_raw, 4),
-            "val_R": round(r_raw, 4),
-            "priv_298_mean": round(priv_m, 4),
-            "priv_298_std": round(priv_std, 4),
-            "worth_roc_auc": round(auc_w, 4),
-            "gain_rmse": round(rmse_g, 4),
-            "spearman_r": round(sp_corr, 4),
-        }
+def _stage_row(pool: PoolPredictions, name: str, preds: Pair, apply_cutoff: bool) -> dict:
+    """Chấm một trụ cột với cùng tập đánh giá và ngưỡng của mô hình chính."""
+    g, w = preds
+    prio = (
+        cutoff_priority(g, w, pool.is_fm, pool.beta, pool.keep)
+        if apply_cutoff
+        else shifted_gain(g, g.min())
+    )
+    s_raw, q_raw, r_raw = compute_competition_metric(pool.y, prio, pool.ids)
+    priv_m, priv_std, _, _ = evaluate_private_splits(pool.y, prio, pool.ids)
+    auc_w = roc_auc_score((pool.y > 1).astype(int), w) if np.std(w) > 1e-9 else 0.5
+    rmse_g = float(np.sqrt(mean_squared_error((pool.y - 1.0) / 4.0, g)))
+    sp_corr = float(spearmanr(pool.y, g).statistic) if np.std(g) > 1e-9 else 0.0
+    return {
+        "model": name,
+        "val_score_raw": round(s_raw, 4),
+        "val_Q": round(q_raw, 4),
+        "val_R": round(r_raw, 4),
+        "priv_298_mean": round(priv_m, 4),
+        "priv_298_std": round(priv_std, 4),
+        "worth_roc_auc": round(auc_w, 4),
+        "gain_rmse": round(rmse_g, 4),
+        "spearman_r": round(sp_corr, 4),
+    }
 
 
 def calibrate(
     full: pd.DataFrame, pool_idx: np.ndarray, is_fm_val: np.ndarray, ens: Pair
-) -> tuple[PoolEval, dict[str, tuple]]:
+) -> tuple[PoolPredictions, dict[str, tuple]]:
     """Chọn (beta, keep) trên pool (lưới + mô phỏng split 298); trả
     pool kèm ngưỡng và các số cho log: nested cũ, điểm cả pool, TB ± std split 298."""
     y_val = full.loc[pool_idx, "Label"].values
@@ -71,10 +62,10 @@ def calibrate(
         y_val, cutoff_priority(g_val, w_val, is_fm_val, beta, keep), val_ids
     )
     scores = {"nested": nested, "full": full_score, "sim": (sim_mean, sim_std)}
-    return PoolEval(y_val, val_ids, is_fm_val, beta, keep), scores
+    return PoolPredictions(y_val, val_ids, g_val, w_val, is_fm_val, beta, keep), scores
 
 
-def log_scores(scores: dict[str, tuple], pool: PoolEval, elapsed: float) -> None:
+def log_scores(scores: dict[str, tuple], pool: PoolPredictions, elapsed: float) -> None:
     n_s, n_q, n_r = scores["nested"]
     f_s, f_q, f_r = scores["full"]
     sim_m, sim_std = scores["sim"]
@@ -88,9 +79,10 @@ def log_scores(scores: dict[str, tuple], pool: PoolEval, elapsed: float) -> None
 
 
 def validation_summary(
-    pool: PoolEval, acc: dict[str, Pair], ens: Pair, extra_keys: list[str]
+    pool: PoolPredictions, acc: dict[str, Pair], extra_keys: list[str]
 ) -> pd.DataFrame:
-    """Bảng chấm từng trụ cột trên pool (hàng của `acc`/`ens` đã cắt về pool)."""
+    """Bảng chấm từng trụ cột trên pool, trước khi trộn với Package V2."""
+    ens = (pool.g, pool.w)
     zeros = np.zeros(len(pool.y))
     stages = [
         ("Baseline_Recommend_All_Unranked", (zeros, zeros), False),
@@ -106,4 +98,4 @@ def validation_summary(
         ("Final_Ensemble_No_Cutoff", ens, False),
         ("Final_Ensemble_Calibrated", ens, True),
     ]
-    return pd.DataFrame([pool.stage_row(name, g, w, cut) for name, (g, w), cut in stages])
+    return pd.DataFrame([_stage_row(pool, name, pair, cut) for name, pair, cut in stages])

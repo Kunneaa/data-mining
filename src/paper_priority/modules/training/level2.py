@@ -10,6 +10,7 @@ from paper_priority.shared.config import SEED
 
 from .weights import early_paper_weights
 
+Pair = tuple[np.ndarray, np.ndarray]  # (gain, worthwhile)
 LEVEL2_MODELS = ("hgb", "xgb", "lin")
 # trộn cuối: khối Level-1 joint + ba bộ học Level-2 (REPORT §4.3)
 BLEND_WEIGHTS = {"jt": 0.10, "hgb": 0.20, "xgb": 0.25, "lin": 0.45}
@@ -32,6 +33,19 @@ XGB_PARAMS = {
 }
 
 
+def blend_level2(sources: dict[str, Pair], *, drop_joint: bool = False) -> Pair:
+    """Trộn theo đúng thứ tự bản nộp. Khi bỏ joint trong ablation, chuẩn hoá lại ba trọng số."""
+    weights = BLEND_WEIGHTS
+    if drop_joint:
+        weights = {name: BLEND_WEIGHTS[name] for name in LEVEL2_MODELS}
+    total = sum(weights.values())
+
+    def combine(part: int) -> np.ndarray:
+        return sum((weight / total) * sources[name][part] for name, weight in weights.items())
+
+    return combine(0), combine(1)
+
+
 def fit_level2_fold(
     x_meta: np.ndarray,
     core_dim: int,
@@ -40,7 +54,7 @@ def fit_level2_fold(
     eval_sets: list[np.ndarray],
     *,
     seed: int,
-) -> dict[str, list[tuple[np.ndarray, np.ndarray]]]:
+) -> dict[str, list[Pair]]:
     """Fit mỗi bộ học một hồi quy gain + một phân loại worthwhile trên hàng `ref`; trả (g, w) mỗi tập.
 
     Bộ tuyến tính chỉ dùng `core_dim` cột đầu (đặc trưng diễn giải được, không có metadata tĩnh).

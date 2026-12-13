@@ -10,7 +10,7 @@ src/paper_priority/modules/    # nghiệp vụ — DAG trong pyproject.toml [too
 src/paper_priority/shared/     # hạ tầng không nghiệp vụ
 tests/<module>/                # phản chiếu modules/
 scripts/package_v2/            # train 27 mô hình Package V2 (PyTorch, boosting), môi trường uv riêng trong train_all.sh
-configs/                       # cấu hình chạy có tên (*.env), mỗi file nộp một file
+configs/                       # đúng ba cấu hình nộp F, AVG3 và Blend
 ```
 - `datasets` — đọc dữ liệu thô, dựng lại Test.csv lỗi quote; `TARGET_MIN_ID = 713` là ranh giới pool mục tiêu
 - `preprocessing` — làm sạch metadata, bảng full train + test
@@ -20,18 +20,20 @@ configs/                       # cấu hình chạy có tên (*.env), mỗi file
 - `reporting` — bảng luật kết hợp, hồ sơ cụm, 5 hình báo cáo
 - `training` — CV lặp 3×5, stacking, khối embedding bổ sung, khối encoder fine-tune trong fold (opt-in, chỉ đọc cache), hiệu chỉnh ngưỡng, ablation theo nhóm, ghi submission; trộn hạng với Package V2 (opt-in, chỉ đọc `artifacts/pkg_v2_preds.npz`)
 
-Một pipeline cho cả đội: `scripts/package_v2/` → `scripts/build_partner_cache.py` → `artifacts/pkg_v2_preds.npz` → `configs/blend-avg3-pkgv2.env`. Cache đã commit là mốc; mã trong `scripts/package_v2/` là bản gọn của mã đã train ra nó (REPORT §5.2.5), đổi mã thì so lại dự đoán.
+Cấu hình Blend chạy AVG3 một lần và dùng `artifacts/pkg_v2_preds.npz` để học lại tầng kết hợp của Package V2. Sau khi căn ID, `partner_blend.py` lấy trung bình hạng phần trăm của hai danh sách. Bảng và hình mô tả AVG3 trước khi trộn. Điểm sau khi trộn nằm ở dòng log `Partner blend OOF [blend]`.
+
+Chỉ cần `scripts/package_v2/` và `scripts/build_partner_cache.py` khi dựng lại cache (README §7). Khi đổi mã này, so dự đoán với cache đã commit (REPORT §5.2.5).
 
 ## Lệnh
 ```bash
 uv sync                                   # Python 3.14, version ghim trong uv.lock
 uv run paper_priority                     # pipeline mặc định (v4) từ gốc repo, khoảng 2 phút
-PAPER_PRIORITY_REPORTS_DIR=$(mktemp -d) uv run --env-file configs/<tên>.env paper_priority   # file nộp khác
+PAPER_PRIORITY_REPORTS_DIR=$(mktemp -d) uv run --env-file configs/blend-avg3-pkgv2.env paper_priority   # hoặc e5-bgeft.env, e5-avg3.env
 uv run pytest                             # test (gate: --cov --cov-fail-under=98)
 uv run ruff check . && uv run ruff format --check .
 uv run lint-imports                       # luật kiến trúc
 uv run python scripts/check_structure.py  # luật cấu trúc (đọc .devvault.toml)
-GOLDEN_RAW=$HOME/Backups/data-mining/golden-raw bash tests/golden/run_goldens.sh . "${TMPDIR:-/tmp}/data-mining-golden" check   # golden 4 cấu hình (v4, F, AVG3, bản trộn), KHOP/LECH
+GOLDEN_RAW=$HOME/Backups/data-mining/golden-raw bash tests/golden/run_goldens.sh . "${TMPDIR:-/tmp}/data-mining-golden" check   # mốc mặc định v4 và 3 bản nộp
 uvx --with six kaggle competitions submissions assignment-data-mining-261   # bài đã nộp + điểm Public
 uvx --with six kaggle competitions submit assignment-data-mining-261 -f <file.csv> -m "<mô tả>" --wait   # nộp, chờ điểm
 ```
@@ -39,7 +41,7 @@ uvx --with six kaggle competitions submit assignment-data-mining-261 -f <file.cs
 
 ## Luật riêng của dự án
 - `data/raw/` chỉ đọc (DS-01). Output: `artifacts/submission.csv`, `reports/tables/`, `reports/figures/`.
-- `reports/submissions/` lưu NGUYÊN file đã nộp của bộ final và v4 (Rules §5): không ghi đè, không định dạng lại. File nộp khác nằm ở tag `archive/full-experiments`.
+- `reports/submissions/` giữ nguyên từng byte ba CSV của bộ final (Rules §5). Mốc báo cáo v4 chạy theo mặc định, không cần file cấu hình. Tag `archive/full-experiments` lưu CSV và cấu hình v4.
 - **Mô hình đóng băng từ 2026-11-24**: không thí nghiệm train mới trừ khi người dùng yêu cầu. Không đổi hành vi mặc định hay của cấu hình trong `configs/`: golden của mọi cấu hình (`tests/golden/`, cấu hình ở README §4) phải khớp; thay đổi ảnh hưởng dự đoán phải là công tắc opt-in.
 - Đổi gì ảnh hưởng dự đoán → đo bằng 3×5 CV trên `id >= 713` + mô phỏng split 298, so theo fold bằng t-test hiệu chỉnh (`PAPER_PRIORITY_ANALYSIS`, `scripts/compare_runs.py`, chạy trong worktree `b9946fc` như mục dưới); thay đổi chỉ chạm hàng test → `scripts/pseudo_test.py`. Ghi số vào REPORT.
 - Chống overfit pool (pool `id >= 713` đã qua nhiều cấu hình; quy tắc từ 2026-11-25, vault ADR-0009):

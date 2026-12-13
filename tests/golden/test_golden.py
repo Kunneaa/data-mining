@@ -4,6 +4,24 @@ import sys
 from pathlib import Path
 
 
+def test_only_final_submissions_and_configs_are_present() -> None:
+    golden = Path(__file__).resolve().parent
+    root = golden.parents[1]
+    final = {
+        "ft": ("e5-bgeft.env", "2026-11-25-e5-bgeft-keep058.csv"),
+        "avg3": ("e5-avg3.env", "2026-12-03-f-avg3-s42.csv"),
+        "blend": ("blend-avg3-pkgv2.env", "2026-12-13-blend-avg3-pkgv2-s42.csv"),
+    }
+    submissions = root / "reports" / "submissions"
+    configs = root / "configs"
+    assert {p.name for p in configs.glob("*.env")} == {cfg for cfg, _ in final.values()}
+    assert {p.name for p in submissions.glob("*.csv")} == {csv for _, csv in final.values()}
+    for name, (_, csv) in final.items():
+        reference = (golden / f"golden.ref.{name}.txt").read_text().splitlines()
+        expected = next(line.split()[1] for line in reference if line.startswith("submission "))
+        assert hashlib.sha256((submissions / csv).read_bytes()).hexdigest() == expected
+
+
 def test_golden_ignores_dotenv_and_inherited_project_settings(tmp_path, monkeypatch) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
