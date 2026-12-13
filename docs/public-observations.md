@@ -6,7 +6,7 @@ After the final set was chosen, the remaining daily quota was used for files tha
 
 - Kaggle marked every file `COMPLETE`, and each SHA-256 below matches the queue manifest and the downloaded file. The rows of 2026-12-08 were checked against the queue file and the upload receipt only (not downloaded back). The row of 2026-12-12 did not come from the queue: it was uploaded on its own, and its file is in `~/Backups/data-mining/blend-package-2026-12-12/`.
 - The archived files of 2026-11-29 and 2026-11-30 are in `reports/submissions/`; the others stay in the local queue backup, except AVG3, committed to `reports/submissions/` on 2026-12-07 (README §4).
-- Public scores did not change the final selection; across the eight F-family files uploaded by 2026-12-02 they span 0.66357–0.66708 (mean 0.66498, sd 0.00116), and the 2026-12-01 leaderboard snapshot placed the team 15/35 at 0.66577 (rank 3: 0.67610).
+- The Public scores of the uploads of 2026-11-29 to 2026-12-08 did not change the final selection. The score of `59750721` (2026-12-12) was known when the blend was selected on 2026-12-13 (REPORT §5.2.5). Across the eight F-family files uploaded by 2026-12-02 they span 0.66357–0.66708 (mean 0.66498, sd 0.00116), and the 2026-12-01 leaderboard snapshot placed the team 15/35 at 0.66577 (rank 3: 0.67610).
 
 | Uploaded | File | Variant | Kaggle ID | Public | SHA-256 |
 |---|---|---|---:|---:|---|
