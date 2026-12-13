@@ -86,8 +86,8 @@ def test_partner_priorities_cover_the_pool_and_drop_proceedings() -> None:
     assert label[pool][oof[pool] > 0].mean() > label[pool][oof[pool] == 0].mean()
 
 
-# Tám bài đầu của pool và của test: số do main() gốc (teammate-package 6994e36, src/ensemble_v2.py) tính
-# trên chính `_toy_preds`, lấy ứng viên global_simplex (rank_g) và clean_blend (gain, worth).
+# Tám bài đầu của pool và của test: số do tầng trộn gốc của tác giả Package V2 tính trên
+# chính `_toy_preds`, trước khi tầng đó được viết lại thành `partner_stack`.
 REFERENCE = {
     "oof": {
         "rank_g": [0.23425, 0.6743, 0.62591, 0.19616, 0.3884, 0.79225, 0.31851, 0.28229],

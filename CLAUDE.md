@@ -7,7 +7,7 @@ Pipeline Kaggle CO3029 "Assignment Data Mining - 261": xếp ưu tiên đọc 59
 - Graph: `graphify extract . --code-only --out ~/.cache/devgraph/data-mining` sau khi đổi code, rồi `graphify query|affected`
 
 ## Cấu trúc
-`src/paper_priority/{app,modules,shared}`, `tests/<module>/`, `configs/*.env` (mỗi file nộp một cấu hình). DAG: training → reporting · modeling · featurize · preprocessing → evaluation · datasets (`[tool.importlinter]`). Chạy: `uv run paper_priority`.
+`src/paper_priority/{app,modules,shared}`, `tests/<module>/`, `configs/*.env` (mỗi file nộp một cấu hình). `scripts/package_v2/` train 27 mô hình Package V2 cho bản trộn (môi trường uv riêng; pipeline chỉ đọc cache). DAG: training → reporting · modeling · featurize · preprocessing → evaluation · datasets (`[tool.importlinter]`). Chạy: `uv run paper_priority`.
 
 ## Gate
 `gate` của `.devvault.toml` xanh trước commit (CI chạy đúng danh sách đó); chạm pipeline → `[golden] run`. Không thêm `noqa`/per-file-ignores (R-54).

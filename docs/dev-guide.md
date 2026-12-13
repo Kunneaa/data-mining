@@ -9,6 +9,7 @@ src/paper_priority/app/        # điểm vào, lắp ráp
 src/paper_priority/modules/    # nghiệp vụ — DAG trong pyproject.toml [tool.importlinter]
 src/paper_priority/shared/     # hạ tầng không nghiệp vụ
 tests/<module>/                # phản chiếu modules/
+scripts/package_v2/            # train 27 mô hình Package V2 (PyTorch, boosting), môi trường uv riêng trong train_all.sh
 configs/                       # cấu hình chạy có tên (*.env), mỗi file nộp một file
 ```
 - `datasets` — đọc dữ liệu thô, dựng lại Test.csv lỗi quote; `TARGET_MIN_ID = 713` là ranh giới pool mục tiêu
@@ -17,7 +18,9 @@ configs/                       # cấu hình chạy có tên (*.env), mỗi file
 - `modeling` — khối Level-1: LogisticRegression thứ bậc + Ridge
 - `evaluation` — metric cuộc thi, mô phỏng split 298, chọn ngưỡng, nested CV, t-test hiệu chỉnh
 - `reporting` — bảng luật kết hợp, hồ sơ cụm, 5 hình báo cáo
-- `training` — CV lặp 3×5, stacking, khối embedding bổ sung, khối encoder fine-tune trong fold (opt-in, chỉ đọc cache), hiệu chỉnh ngưỡng, ablation theo nhóm, ghi submission
+- `training` — CV lặp 3×5, stacking, khối embedding bổ sung, khối encoder fine-tune trong fold (opt-in, chỉ đọc cache), hiệu chỉnh ngưỡng, ablation theo nhóm, ghi submission; trộn hạng với Package V2 (opt-in, chỉ đọc `artifacts/pkg_v2_preds.npz`)
+
+Một pipeline cho cả đội: `scripts/package_v2/` → `scripts/build_partner_cache.py` → `artifacts/pkg_v2_preds.npz` → `configs/blend-avg3-pkgv2.env`. Cache đã commit là mốc; mã trong `scripts/package_v2/` là bản gọn của mã đã train ra nó (REPORT §5.2.5), đổi mã thì so lại dự đoán.
 
 ## Lệnh
 ```bash

@@ -147,7 +147,8 @@ Run as `uv run python scripts/<name>.py`; `--help` lists the options.
 | `outer_validation.py`, `compare_holdout_sets.py` | strict holdout of 596 papers, and comparison of candidate final sets on it |
 | `final_set_sim.py` | expected best Private score of each set of three files |
 | `build_ft_title_oof.py`, `check_ft_title_oof.py`, `average_ft_caches.py` | fine-tuned-encoder caches, their label-leak check, and their mean |
-| `build_partner_cache.py` | converts the predictions of Package V2 (git branch `teammate-package`) into `artifacts/pkg_v2_preds.npz` |
+| `build_partner_cache.py` | turns the predictions of `package_v2/` into `artifacts/pkg_v2_preds.npz` |
+| `package_v2/train_all.sh` | trains the 27 models of Package V2 from the raw data (§7) |
 | `check_structure.py` | repository structure rules |
 
 Checks: `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run lint-imports`. The tests cover the metric against the Evaluation page, the cutoff search against an exhaustive scan, label-flip leakage checks, and an end-to-end run on synthetic data that needs no Kaggle file.
@@ -162,21 +163,16 @@ Checks: `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, 
 | [`BAAI/bge-base-en-v1.5`](https://huggingface.co/BAAI/bge-base-en-v1.5), [`microsoft/deberta-v3-base`](https://huggingface.co/microsoft/deberta-v3-base) | MIT | AVG3, fine-tuned inside each fold |
 | [`allenai/specter2_base`](https://huggingface.co/allenai/specter2_base) (Apache-2.0), [`allenai/scibert_scivocab_uncased`](https://huggingface.co/allenai/scibert_scivocab_uncased) (none on the model card; code repository Apache-2.0), `BAAI/bge-large-en-v1.5`, `intfloat/e5-large-v2`, [`WhereIsAI/UAE-Large-V1`](https://huggingface.co/WhereIsAI/UAE-Large-V1) (MIT) | see left | Package V2 in the blend, fine-tuned inside each fold |
 
-**External metadata.** Only the blend uses it: abstracts, topics, keywords and authors from OpenAlex and Crossref, matched by DOI or title (REPORT §6.5). The committed `artifacts/pkg_v2_preds.npz` is enough to rebuild the submission. To rebuild that cache from the data, check out the git branch `teammate-package` in another folder, put `train.csv` and `Test_fixed.csv` in its root, and run there:
+**External metadata.** Only the blend uses it: abstracts, topics, keywords and authors from OpenAlex and Crossref, matched by DOI or title (REPORT §6.5). The committed `artifacts/pkg_v2_preds.npz` is enough to rebuild the submission. To rebuild that cache from the raw data, choose a new artifacts folder so that the committed cache is not touched:
 
 ```bash
-uv run --no-project --python 3.12 --with pandas==3.1.2 --with scikit-learn==1.9.1 --with requests==2.34.2 python src/enrich_openalex.py   # metadata; public APIs, results change over time
-./run_retrain.sh                  # trains the 27 models, about 11 hours on an Apple M1 Pro
-./uvrun.sh src/export_rows.py     # ids and folds used by the models
+export PAPER_PRIORITY_ARTIFACTS_DIR="$HOME/pkgv2-rebuild"
+bash scripts/package_v2/train_all.sh
+uv run python scripts/build_partner_cache.py
+unset PAPER_PRIORITY_ARTIFACTS_DIR
 ```
 
-Then, in this repository (the script does not overwrite the committed cache):
-
-```bash
-PAPER_PRIORITY_ARTIFACTS_DIR=$(mktemp -d) uv run python scripts/build_partner_cache.py --source <that folder> --key pkg_v2
-```
-
-The retrieved metadata is not redistributed because it contains abstracts, so a rebuilt cache can differ from the committed one (REPORT §5.2.5).
+`train_all.sh` downloads the metadata (a little over an hour at the public rate limit), then trains the 27 models (about 11 hours on an Apple M1 Pro); `build_partner_cache.py` writes `pkg_v2_preds.npz` in that folder. The script runs the modules of `scripts/package_v2/` one after the other in a temporary `uv` environment with pinned versions (PyTorch, LightGBM, XGBoost and CatBoost are not dependencies of this project), and continues after an interruption. Set `PACKAGE_V2_CONTACT` to an email address if you want to identify yourself to the two metadata APIs. Their answers change over time, and the metadata is not redistributed because it contains abstracts, so a rebuilt cache can differ from the committed one (REPORT §5.2.5).
 
 **Use of test metadata.** TF-IDF vocabularies, SVD, clusterings, the co-author graph, block positions and title embeddings are computed on train and test metadata together, without labels. No test label or leaderboard score is used as a feature. Resources used only by experiments are cited in REPORT §6.5.
 

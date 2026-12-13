@@ -1,4 +1,4 @@
-"""Cache khối fine-tune = trung bình P(y > k) của vài cache cùng fold (ứng viên N59, F-AVG3).
+"""Cache khối fine-tune = trung bình P(y > k) của vài cache cùng fold (khối của AVG3).
 
   PAPER_PRIORITY_SEED=42 uv run python scripts/average_ft_caches.py --members bge_small_ft,bge_base_ft,deberta_v3_base_ft
 

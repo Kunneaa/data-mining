@@ -40,7 +40,7 @@ log = get_logger(__name__)
 # khối bổ sung, khối encoder fine-tune, metadata tĩnh (cuối, ngoài phần core của stacker tuyến tính)
 L1_DIM, EKNN_DIM, STATIC_DIM = 14, 7, 8
 # cột Level-1: TF-IDF ord(4) + g + w, embedding ord(4) + g + w, joint g + w
-L1_GROUPS = {"tfidf": range(0, 6), "embeddings": range(6, 12), "joint": range(12, L1_DIM)}
+L1_GROUPS = {"tfidf": range(6), "embeddings": range(6, 12), "joint": range(12, L1_DIM)}
 CROSS_GROUP_PREFIXES = {
     "rules": ("rule_",),
     "clusters": ("km12_", "km25_", "agg15_"),

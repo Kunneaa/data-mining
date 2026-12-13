@@ -13,7 +13,7 @@ bootstrap theo bài và tỷ lệ lượt bootstrap có hiệu <= 0.
 Chỉ mô tả: bài sớm khác pool về venue, nên một hiệu không lặp lại là cờ vàng chứ chưa phải bác bỏ.
 
 Chạy từ gốc repo (~1 phút; RUN_* là PAPER_PRIORITY_REPORTS_DIR của các lần chạy ANALYSIS tương ứng):
-  uv run python scripts/early_rows_check.py --run v4=reports --run e5=RUN_e5 --run t2=RUN_t2 --run ft=RUN_ft
+  uv run python scripts/early_rows_check.py --run v4=reports --run f=RUN_F --run avg3=RUN_AVG3
 """
 
 import argparse

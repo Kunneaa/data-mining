@@ -9,8 +9,7 @@ mọi file được chấm trên cùng 298 bài đầu. In và ghi `reports/tabl
 E[max] của mọi bộ 3 có chứa file --must, ở hai kịch bản và trung bình của chúng.
 
 Chỉ dùng OOF của pool: không dùng điểm Public. Chạy từ gốc repo (~3 phút):
-  uv run python scripts/final_set_sim.py --must f42 --run v4=reports --run e5=RUN_e5 --run f42=RUN_f42 \\
-      --run f43=RUN_f43 --run f42k64=RUN_f42@0.64
+  uv run python scripts/final_set_sim.py --must avg3 --run v4=reports --run f=RUN_F --run avg3=RUN_AVG3
 """
 
 import argparse

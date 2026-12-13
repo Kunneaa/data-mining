@@ -1,8 +1,9 @@
-"""Tầng trộn của lời giải Package V2 (nhánh Git `teammate-package`, src/ensemble_v2.py), chỉ giữ đường đã nộp.
+"""Tầng trộn của lời giải Package V2 (27 mô hình ở scripts/package_v2/).
 
 Đầu vào là dự đoán (gain, worthwhile) của các mô hình thành viên, OOF ở hàng train và TB fold ở hàng test;
-các mô hình đó được huấn luyện ngoài pipeline (GPU). Trọng số, hiệu chỉnh và stacking fit trên pool
-id >= 713 của bốn fold còn lại. Bản gốc chọn `clean_blend` cho cả hai đầu ra; ở đây lựa chọn đó là hằng số.
+các mô hình đó được huấn luyện ngoài pipeline. Trọng số, hiệu chỉnh và stacking fit trên pool id >= 713 của bốn
+fold còn lại. Bản gốc chọn công thức trộn trong 4 ứng viên theo log loss và MSE trên OOF của chính pool; ở đây
+lựa chọn đó là hằng số (REPORT §5.2.5).
 
 Điểm OOF chỉ để sàng lọc: không bài nào nhận dự đoán của mô hình lấy chính nó làm hàng train, nhưng nhãn của
 nó vẫn đi vào gián tiếp. Đặc trưng theo nhãn (phiên liền kề, tác giả, cụm, meta TF-IDF) của hàng train được
@@ -25,7 +26,7 @@ SIMPLEX_L2 = 2.5e-3
 WORTH_MIX, GAIN_MIX = (
     0.55,
     0.70,
-)  # phần hiệu chỉnh của simplex trong clean_blend; còn lại là stacking
+)  # phần hiệu chỉnh của simplex; còn lại là stacking
 EPS = 1e-6
 MAX_SWEEPS = 8
 
