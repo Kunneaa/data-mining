@@ -102,7 +102,7 @@ uv run python scripts/average_ft_caches.py --help   # AVG3 = mean of the three
 
 - **Protocol.** 3×5 repeated stratified cross-validation (by `venue + Label`, seed 42) over the 2,494 training papers. Papers with `id < 713` never appear in the test range; they are trained with weight 0.7 and not scored. Every metric uses the 1,781 papers with `id >= 713`.
 - **Cutoff.** `beta ∈ {0, 0.25, 0.5}` and `keep ∈ {0.50..0.64}` maximise the mean score over 200 simulated 298-paper splits. Nesting this search in 5 outer folds gives `0.6032` against `0.6046`.
-- **Reading the numbers.** The pool was used throughout development, and Level-2 sees an indirect dependency on evaluation-fold labels, so these are screening estimates (REPORT §5.1). Strict outer holdouts are in REPORT §5.2.
+- **Reading the numbers.** The pool was used throughout development, and Level-2 sees an indirect dependency on evaluation-fold labels, so these are screening estimates (REPORT §5.1). Strict outer holdouts are in REPORT §5.1 and Appendices C–D.
 
 | Stage (v4, `reports/tables/validation_summary.csv`) | Score | Q | R | 298-paper splits | AUC(y>1) |
 |---|---:|---:|---:|---:|---:|
