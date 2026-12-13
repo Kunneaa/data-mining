@@ -88,7 +88,6 @@ shasum -a 256 artifacts/submission.csv
 | `PAPER_PRIORITY_EXTRA_BLOCKS=e5_large_t` | adds a 13-column Level-1 + k-NN block on e5-large title embeddings |
 | `PAPER_PRIORITY_FT_BLOCK=<key>` | adds four out-of-fold `P(y>k)` columns of a title encoder fine-tuned inside each fold, read from `artifacts/title_ft_<key>_s<seed>.npz` |
 | `PAPER_PRIORITY_KEEP=<ratio>` | fixes the share of recommended papers instead of calibrating it |
-| `PAPER_PRIORITY_PARTNER_BLEND=<key>` | averages the final ranks with a second model's, read from `artifacts/<key>_preds.npz` (no such cache is committed) |
 | `PAPER_PRIORITY_ANALYSIS=1` | adds the nested cutoff check, the group ablation and the out-of-fold tables; the submission is unchanged (about 20 min) |
 | `PAPER_PRIORITY_COMPARE_ONLY=1` | with analysis on, skips the group ablation |
 
@@ -142,7 +141,6 @@ Run as `uv run python scripts/<name>.py`; `--help` lists the options.
 | `outer_validation.py`, `compare_holdout_sets.py` | strict holdout of 596 papers, and comparison of candidate final sets on it |
 | `final_set_sim.py` | expected best Private score of each set of three files |
 | `build_ft_title_oof.py`, `check_ft_title_oof.py`, `average_ft_caches.py` | fine-tuned-encoder caches, their label-leak check, and their mean |
-| `build_partner_cache.py` | converts a second model's predictions for `PAPER_PRIORITY_PARTNER_BLEND` |
 | `check_structure.py` | repository structure rules |
 
 Checks: `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run lint-imports`. The tests cover the metric against the Evaluation page, the cutoff search against an exhaustive scan, label-flip leakage checks, and an end-to-end run on synthetic data that needs no Kaggle file.

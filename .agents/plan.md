@@ -103,17 +103,21 @@ Căn cứ: `Package/` là lời giải của một thành viên nhóm; chủ d�
 trước khi có số: `~/Backups/data-mining/blend-package-2026-12-12/RULE.md` (trung bình hạng 50/50, số bài giữ = trung bình hai file; không đổi sau).
 Đã nộp thử 12/12: `blend-avg3-pkgv2.csv` sha d3d1a426…, submission `59750721`, Public 0.67257 (quan sát; không dùng để chọn Private).
 
-1. [ ] **Nguồn dự đoán Package** (ngoài repo). A: 27 file `outputs/preds_*.npz` của thành viên, dựng lại đúng `submission_v2.csv`.
+1. [x] **Nguồn dự đoán Package** (ngoài repo). A: 27 file `outputs/preds_*.npz` của thành viên, dựng lại đúng `submission_v2.csv`.
    B (không có A trước trưa 13/12): train lại trên M1 Pro, ước ~12 giờ (đo 12/12: encoder large ~74 phút, base ~20 phút mỗi lượt tiêu đề);
    chạy đủ 5 epoch, không chọn epoch theo fold chấm. B cho file V2 và bản trộn khác bản đã nộp.
-2. [ ] **Chấm** `score_blend.py` so AVG3 ở seed 42/43/44; E[max] của bộ ba khi bản trộn thay từng file. Một công thức, không dò trọng số.
+2. [x] **Chấm** `score_blend.py` so AVG3 ở seed 42/43/44; E[max] của bộ ba khi bản trộn thay từng file. Một công thức, không dò trọng số.
 3. [ ] **Đưa vào repo** (nhánh `h/blend-pkgv2`): mã gốc của Package (không có `train.csv`, `Test_fixed.csv`) ở nhánh Git riêng `teammate-package`;
    cache dự đoán gộp `artifacts/pkg_v2_preds.npz`; tầng trộn V2 + bước trộn hạng trong `modules/training` sau công tắc opt-in, mặc định tắt;
    `configs/blend-avg3-pkgv2.env`; file đã nộp vào `reports/submissions/`; test. Một lệnh ra file nộp, khớp sha với file được chọn.
 4. [ ] **Cổng**: gate xanh, golden 8 cấu hình cũ KHOP + mốc mới, `reviewer` soát diff.
-5. [ ] **Báo cáo**: REPORT/README thêm phương pháp, trích dẫn OpenAlex/Crossref và encoder mới, thành viên + đóng góp, sự đồng ý của giảng viên;
+5. [x] **Báo cáo**: REPORT/README thêm phương pháp, trích dẫn OpenAlex/Crossref và encoder mới, thành viên + đóng góp, sự đồng ý của giảng viên;
    thêm lượt 59750721 vào `docs/public-observations.md`.
 6. [ ] **Chủ dự án quyết**: bộ Private trên Kaggle, merge, push. Xong trước tối 14/12 (hạn 15/12 06:59). Trượt hoặc trễ → giữ F, F keep 0.64, AVG3.
+
+Kết quả 13/12: train lại đủ 27 mô hình (cách B), chấm một lần: bản trộn hơn AVG3 +0.0017 / +0.0012 / +0.0017 ở seed 42/43/44, dưới ngưỡng +0.005 → **TRƯỢT**.
+Giữ bộ Private F, F keep 0.64, AVG3. Tầng trộn khớp mã gốc (cùng 358 bài, lệch ≤ 1e-6). Lát 3–4 bỏ: gỡ công tắc trộn khỏi nhánh theo Đợt 6 lát 2
+("bản trộn nếu đạt"), mã còn ở tag cục bộ `archive/blend-pkgv2`; cache và số chấm ở `~/Backups/data-mining/blend-package-2026-12-12/`. Còn lại: lát 6.
 
 ## Đợt 6 — L/H: tinh gọn repo quanh bộ final, theo Rules CO3029 (chủ dự án duyệt 12/12)
 
