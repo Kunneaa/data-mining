@@ -5,7 +5,7 @@
 - **Submitted CSVs:** [`reports/submissions/`](reports/submissions/) (exact files, record in §5.5)
 
 > **Team & Submission Metadata (complete before the LMS submission):**
-> - **Kaggle team name:** `Kunne Nguyen` (team id `17387203`)
+> - **Kaggle team name:** `để em cố nha sếp` (team id `17387203`; `Kunne Nguyen` before the team merge)
 > - **Members, student IDs, contributions:** `<Member 1 (ID) - Contribution, ...>`
 > - **GitHub repository and final commit:** `https://github.com/Kunneaa/data-mining` @ `<git rev-parse HEAD at LMS submission>`
 > - **Kaggle submissions selected for the final ranking:** `59323710`, `58870182`, `59784272` (§5.5)
