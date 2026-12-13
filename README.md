@@ -6,8 +6,8 @@ Reproducible Data Mining pipeline for the private Kaggle competition **Assignmen
 uv sync
 mkdir -p data/raw
 # put train.csv, Test_fixed.csv and Submission.csv from the competition Data tab into data/raw/
-PAPER_PRIORITY_REPORTS_DIR=$(mktemp -d) uv run --env-file configs/e5-avg3.env paper_priority
-shasum -a 256 artifacts/submission.csv   # d1b70e2c… (§4)
+PAPER_PRIORITY_REPORTS_DIR=$(mktemp -d) uv run --env-file configs/blend-avg3-pkgv2.env paper_priority
+shasum -a 256 artifacts/submission.csv   # 2a7def3d… = the final blend (§4)
 ```
 
 | Course Rules §5 | Section |
