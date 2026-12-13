@@ -53,6 +53,7 @@ khớp sau lát 3. `reports/tables/public_vs_cv.csv` giữ lại làm bằng ch�
 Quy tắc, danh sách ứng viên và số đo: `~/Backups/data-mining/relook-2026-12-13/` (`RULE.md` ghi trước mỗi vòng). Tốt hơn = hơn bản trộn hiện tại ở cả 3 seed trên OOF.
 1. [x] Vòng 1: 28 ứng viên từ thí nghiệm cũ, không cái nào hơn ở cả 3 seed. Chọn cái tốt nhất trên nửa pool cho −0.0029 ở nửa kia.
 2. [x] Vòng 1b–1c: 91 bộ ba; chọn bộ tốt nhất trên nửa pool cho −0.0004 ở nửa kia → giữ bộ hiện tại.
-3. [ ] Vòng 2: khối fine-tune ghép thêm cache có sẵn (DAPT, VFT, e5-large).
+3. [x] Vòng 2: khối fine-tune ghép thêm cache có sẵn (DAPT, VFT, e5-large): cả 4 thua bản trộn.
 4. [ ] Vòng 3: SPECTER2 và SciBERT fine-tune trong fold; seed 42 trước. Dừng lúc 18:00 ngày 14/12.
-5. [ ] Ứng viên đạt → đưa vào repo và xin duyệt lượt nộp; không đạt → ghi một dòng vào REPORT.
+5. [x] Vòng 4: bản nested của Phước (`59538092`, Public 0.67483): không hơn ở cả 3 seed, giữ bộ hiện tại.
+6. [ ] Ứng viên đạt → đưa vào repo và xin duyệt lượt nộp; không đạt → ghi một dòng vào REPORT.
