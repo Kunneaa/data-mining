@@ -162,14 +162,21 @@ Checks: `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, 
 | [`BAAI/bge-base-en-v1.5`](https://huggingface.co/BAAI/bge-base-en-v1.5), [`microsoft/deberta-v3-base`](https://huggingface.co/microsoft/deberta-v3-base) | MIT | AVG3, fine-tuned inside each fold |
 | [`allenai/specter2_base`](https://huggingface.co/allenai/specter2_base) (Apache-2.0), [`allenai/scibert_scivocab_uncased`](https://huggingface.co/allenai/scibert_scivocab_uncased) (none on the model card; code repository Apache-2.0), `BAAI/bge-large-en-v1.5`, `intfloat/e5-large-v2`, [`WhereIsAI/UAE-Large-V1`](https://huggingface.co/WhereIsAI/UAE-Large-V1) (MIT) | see left | Package V2 in the blend, fine-tuned inside each fold |
 
-**External metadata.** Only the blend uses it: abstracts, topics, keywords and authors from OpenAlex and Crossref, matched by DOI or title (REPORT §6.5). The committed `artifacts/pkg_v2_preds.npz` is enough to rebuild the submission. To rebuild that cache from the data, on the git branch `teammate-package`:
+**External metadata.** Only the blend uses it: abstracts, topics, keywords and authors from OpenAlex and Crossref, matched by DOI or title (REPORT §6.5). The committed `artifacts/pkg_v2_preds.npz` is enough to rebuild the submission. To rebuild that cache from the data, check out the git branch `teammate-package` in another folder, put `train.csv` and `Test_fixed.csv` in its root, and run there:
 
 ```bash
-python src/enrich_openalex.py   # downloads the metadata; public APIs, results change over time
-bash run_retrain.sh             # trains the 27 models, about 11 hours on an Apple M1 Pro
+uv run --no-project --python 3.12 --with pandas==3.1.2 --with scikit-learn==1.9.1 --with requests==2.34.2 python src/enrich_openalex.py   # metadata; public APIs, results change over time
+./run_retrain.sh                  # trains the 27 models, about 11 hours on an Apple M1 Pro
+./uvrun.sh src/export_rows.py     # ids and folds used by the models
 ```
 
-Then convert the outputs with `scripts/build_partner_cache.py`. The retrieved metadata is not redistributed because it contains abstracts, so a rebuilt cache can differ from the committed one (REPORT §5.2.5).
+Then, in this repository (the script does not overwrite the committed cache):
+
+```bash
+PAPER_PRIORITY_ARTIFACTS_DIR=$(mktemp -d) uv run python scripts/build_partner_cache.py --source <that folder> --key pkg_v2
+```
+
+The retrieved metadata is not redistributed because it contains abstracts, so a rebuilt cache can differ from the committed one (REPORT §5.2.5).
 
 **Use of test metadata.** TF-IDF vocabularies, SVD, clusterings, the co-author graph, block positions and title embeddings are computed on train and test metadata together, without labels. No test label or leaderboard score is used as a feature. Resources used only by experiments are cited in REPORT §6.5.
 
