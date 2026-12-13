@@ -1,8 +1,8 @@
 """Compare preselected Private sets on the same paired outer holdout samples.
 
 Provide each --run as NAME=DIR from outer_validation.py. For example:
-  uv run python scripts/compare_holdout_sets.py --baseline f --current f,wide,external \
-      --run f=HOLDOUT_F --run wide=HOLDOUT_F064 --run external=HOLDOUT_E5EXT
+  uv run python scripts/compare_holdout_sets.py --baseline f --current f,v4 \
+      --run f=HOLDOUT_F --run v4=HOLDOUT_V4
 """
 
 import argparse

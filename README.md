@@ -40,7 +40,7 @@ docs/                      # dev-guide.md (repository rules), public-observation
 tests/                     # pytest, one folder per module
 ```
 
-The git tag `archive/full-experiments` keeps the fuller report and the code, configurations and caches removed on 2026-12-12. Some earlier experiments had already lost their code and cannot be rerun (REPORT Appendix A).
+The git tag `archive/full-experiments` keeps the fuller report and the code, configurations and caches removed on 2026-12-12 and 2026-12-13. Some earlier experiments had already lost their code and cannot be rerun (REPORT Appendix A).
 
 ## 2. Input data
 
@@ -81,7 +81,7 @@ shasum -a 256 artifacts/submission.csv
 
 - `uv run paper_priority` without a configuration runs v4 and rewrites the tracked `reports/tables/` and `reports/figures/`, which document v4. The other configurations should write to a temporary `PAPER_PRIORITY_REPORTS_DIR`, as above.
 - Do not change `PAPER_PRIORITY_ARTIFACTS_DIR`: the committed caches are read from `artifacts/`.
-- Every other file we uploaded from this repository was dropped from the final set or never entered it. The CSVs of those uploaded up to 2026-11-30, with the configurations that rebuild five of them, are at the git tag `archive/full-experiments`. Kaggle identifiers are in REPORT §5.5 and [`docs/public-observations.md`](docs/public-observations.md).
+- Every other file we uploaded from this repository was dropped from the final set or never entered it. The CSVs of those uploaded up to 2026-11-30, with the configurations that rebuild five of them, are at the git tag `archive/full-experiments`, except three files of 2026-11-18 that are lost (REPORT §5.5); those uploaded later are not in the repository. Kaggle identifiers are in REPORT §5.5 and [`docs/public-observations.md`](docs/public-observations.md).
 
 **Switches.** All are off by default; the configurations combine them.
 
@@ -120,6 +120,10 @@ uv run python scripts/average_ft_caches.py --help   # AVG3 = mean of the three
 |---|---|---|
 | v4 | `0.8039 / 0.8035 / 0.7982` | `0.6186 / 0.6175 / 0.6173` |
 | F (`e5-bgeft`) | `0.8303 / 0.8305 / 0.8260` | `0.6287 / 0.6284 / 0.6276` |
+| AVG3 (`e5-avg3`) | `0.8348 / 0.8339 / 0.8316` | `0.6317 / 0.6310 / 0.6303` |
+| Blend (`blend-avg3-pkgv2`) | — | `0.6334 / 0.6322 / 0.6320` |
+
+The last two rows use 500 paired splits, the first two 200 splits; compare within each pair. Seeds 43 and 44 of F, AVG3 and the blend need fine-tuned caches that are not committed.
 
 To regenerate the analysis tables of REPORT §5 (`PYTHONHASHSEED=0` removes differences of about `1e-9` between runs):
 
@@ -158,7 +162,14 @@ Checks: `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, 
 | [`BAAI/bge-base-en-v1.5`](https://huggingface.co/BAAI/bge-base-en-v1.5), [`microsoft/deberta-v3-base`](https://huggingface.co/microsoft/deberta-v3-base) | MIT | AVG3, fine-tuned inside each fold |
 | [`allenai/specter2_base`](https://huggingface.co/allenai/specter2_base) (Apache-2.0), [`allenai/scibert_scivocab_uncased`](https://huggingface.co/allenai/scibert_scivocab_uncased) (none on the model card; code repository Apache-2.0), `BAAI/bge-large-en-v1.5`, `intfloat/e5-large-v2`, [`WhereIsAI/UAE-Large-V1`](https://huggingface.co/WhereIsAI/UAE-Large-V1) (MIT) | see left | Package V2 in the blend, fine-tuned inside each fold |
 
-**External metadata.** Only the blend uses it: abstracts, topics, keywords and authors from OpenAlex and Crossref, matched by DOI or title (REPORT §6.5).
+**External metadata.** Only the blend uses it: abstracts, topics, keywords and authors from OpenAlex and Crossref, matched by DOI or title (REPORT §6.5). The committed `artifacts/pkg_v2_preds.npz` is enough to rebuild the submission. To rebuild that cache from the data, on the git branch `teammate-package`:
+
+```bash
+python src/enrich_openalex.py   # downloads the metadata; public APIs, results change over time
+bash run_retrain.sh             # trains the 27 models, about 11 hours on an Apple M1 Pro
+```
+
+Then convert the outputs with `scripts/build_partner_cache.py`. The retrieved metadata is not redistributed because it contains abstracts, so a rebuilt cache can differ from the committed one (REPORT §5.2.5).
 
 **Use of test metadata.** TF-IDF vocabularies, SVD, clusterings, the co-author graph, block positions and title embeddings are computed on train and test metadata together, without labels. No test label or leaderboard score is used as a feature. Resources used only by experiments are cited in REPORT §6.5.
 
