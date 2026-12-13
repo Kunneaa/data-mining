@@ -28,7 +28,7 @@ uv run pytest                             # test (gate: --cov --cov-fail-under=9
 uv run ruff check . && uv run ruff format --check .
 uv run lint-imports                       # luật kiến trúc
 uv run python scripts/check_structure.py  # luật cấu trúc (đọc .devvault.toml)
-GOLDEN_RAW=$HOME/Backups/data-mining/golden-raw bash tests/golden/run_goldens.sh . "${TMPDIR:-/tmp}/data-mining-golden" check   # golden 4 cấu hình (v4, F, F keep 0.64, AVG3), KHOP/LECH
+GOLDEN_RAW=$HOME/Backups/data-mining/golden-raw bash tests/golden/run_goldens.sh . "${TMPDIR:-/tmp}/data-mining-golden" check   # golden 5 cấu hình (v4, F, F keep 0.64, AVG3, bản trộn), KHOP/LECH
 uvx --with six kaggle competitions submissions assignment-data-mining-261   # bài đã nộp + điểm Public
 uvx --with six kaggle competitions submit assignment-data-mining-261 -f <file.csv> -m "<mô tả>" --wait   # nộp, chờ điểm
 ```
@@ -44,6 +44,7 @@ uvx --with six kaggle competitions submit assignment-data-mining-261 -f <file.cs
   - Nhận khi ở cả 3 seed 42/43/44: ΔAUC(y>1) ≥ +0.010 hoặc ΔPriv-298 ≥ +0.005, **và** p hiệu chỉnh < 0.05 / N, N = số cấu hình đã đo trên pool tính cả ứng viên (`scripts/compare_runs.py --tested N`).
   - Vào bộ final chỉ khi hiệu AUC trên nhóm phụ 713 bài `id < 713` là dương (`scripts/early_rows_check.py`, README §6); ghi sd và hiệu theo venue vào REPORT. Không còn bước xác nhận trên seed mới: seed mới chỉ chia lại cùng các bài của pool (đã dùng 42–50).
   - CV lịch sử dùng chung ma trận đặc trưng Level-2 giữa các fold. Vượt sàng lọc ADR cần thêm xác nhận trên tập giữ ngoài trước khi vào bộ final. Nhóm 713 bài sớm là phép kiểm bổ trợ.
+  - Từ 2026-12-13 (chủ dự án quyết định): ứng viên tốt hơn bộ hiện tại trên mô phỏng ghép cặp ở cả 3 seed là đủ để vào bộ final, không cần đạt ngưỡng trên. Ngưỡng và kết quả vẫn ghi vào REPORT; vẫn đo bằng CV, không bằng Public.
   - Chốt bộ final **trước** khi xem điểm Public của file mới.
   - Phần gỡ khỏi `main` ngày 12/12 (mã, cấu hình, cache, REPORT bản đủ) nằm ở tag `archive/full-experiments`. F2, F3, P, V1–V4 và khối itemset/topic đã mất mã từ trước, không chạy lại được.
 - Không tinh chỉnh hay chọn cấu hình theo Public LB (Rules §7). Cấm dò nhãn ẩn và gán nhãn tay cho test.

@@ -4,7 +4,7 @@ Reproducible Data Mining pipeline for the private Kaggle competition **Assignmen
 
 ```bash
 uv sync
-# put train.csv, Test.csv and Submission.csv from the competition Data tab into data/raw/
+# put train.csv, Test_fixed.csv and Submission.csv from the competition Data tab into data/raw/
 PAPER_PRIORITY_REPORTS_DIR=$(mktemp -d) uv run --env-file configs/e5-avg3.env paper_priority
 shasum -a 256 artifacts/submission.csv   # d1b70e2c… (§4)
 ```
@@ -47,12 +47,13 @@ The git tag `archive/full-experiments` keeps the fuller report and the code, con
 |---|---|---|
 | `train.csv` | 2,494 labelled papers | `d591c126e1a7554895a72749f04ea95be199526d1b05ebe42803783d8be4822a` |
 | `Test.csv` | 596 papers | `61d655b2512d8bd27ec593e8a149e172e0e3283e618e1ea0b5840e5f717399d6` |
+| `Test_fixed.csv` | the same 596 papers, replaces `Test.csv` on Kaggle since 2026-12-04 | `6114a9cad2c614daaadbcc857008266d290ce10450ac352f12aa8641e05d0c6c` |
 | `Submission.csv` | sample file, 596 ids | `28bd7d7fc802301f599d3b4066379f1ba3d4f97b2089b2f9bbac2fe63fc4fae6` |
 
 - The competition is private (data licence CC BY-NC-SA 4.0), so the files are not redistributed here.
-- `Test.csv` does not quote fields that contain commas, so `pd.read_csv` fails; `parse_broken_test_csv` rebuilds all 596 rows.
+- Either test file works; `Test.csv` is used when both are present. The original `Test.csv`, with which our submitted files were made, does not quote fields that contain commas, and `parse_broken_test_csv` rebuilds its 596 rows. `Test_fixed.csv` corrects the quoting and decodes the HTML entities of 15 titles. The pipeline already did both, so every feature and every submission is the same with either file.
 - Only the `id` order of `Submission.csv` is used. Our copy was re-created from the `Test.csv` ids, because an early version of the pipeline overwrote it; the official download works as well.
-- No reproducible configuration uses external data. The pretrained encoders are listed in §7.
+- External data: only the `blend-avg3-pkgv2` configuration uses any, through the committed predictions of Package V2 (§7). The pretrained encoders are listed in §7.
 
 ## 3. Environment
 
@@ -73,8 +74,9 @@ shasum -a 256 artifacts/submission.csv
 | `configs/<name>.env` | File in `reports/submissions/` | Kaggle submission | Public | Expected `sha256` |
 |---|---|---|---:|---|
 | `e5-bgeft` (F) | `2026-11-25-e5-bgeft-keep058.csv` | `58870182`, **final set** | 0.66474 | `320979c8f5ad64d2410102ebf994d9b13d30debac4526d17fc271eb3bc02b8ff` |
-| `e5-bgeft-keep064` (F, wider cutoff) | `2026-11-25-e5-bgeft-keep064.csv` | `58878143`, **final set** | 0.66452 | `53092dc4355f68479bd63815225c76dfdee300f4d12222f3da43d9f66557048b` |
+| `e5-bgeft-keep064` (F, wider cutoff) | `2026-11-25-e5-bgeft-keep064.csv` | `58878143`, selected until 2026-12-13 | 0.66452 | `53092dc4355f68479bd63815225c76dfdee300f4d12222f3da43d9f66557048b` |
 | `e5-avg3` (AVG3) | `2026-12-03-f-avg3-s42.csv` | `59323710`, **final set** | 0.66310 | `d1b70e2c9e8fb602008ae47eae4af1a56f618487f106a083df1e77b0d2085c3d` |
+| `blend-avg3-pkgv2` (AVG3 + Package V2, REPORT §5.2.5) | `2026-12-13-blend-avg3-pkgv2-s42.csv` | `59784272`, **final set** | 0.67286 | `2a7def3d636bdbc31b2dd75cd2040012acbf8552e3c712a474b91a766edce9d6` |
 | `v4` (all defaults) | `2026-11-18-v4-keep056.csv` | `58539814`, baseline of the report | 0.65318 | `83492dcdb23729b5271d4e8e6dcd1954fe311110521143a6cdd04a414490e558` |
 
 - `uv run paper_priority` without a configuration runs v4 and rewrites the tracked `reports/tables/` and `reports/figures/`, which document v4. The other configurations should write to a temporary `PAPER_PRIORITY_REPORTS_DIR`, as above.
@@ -88,6 +90,7 @@ shasum -a 256 artifacts/submission.csv
 | `PAPER_PRIORITY_EXTRA_BLOCKS=e5_large_t` | adds a 13-column Level-1 + k-NN block on e5-large title embeddings |
 | `PAPER_PRIORITY_FT_BLOCK=<key>` | adds four out-of-fold `P(y>k)` columns of a title encoder fine-tuned inside each fold, read from `artifacts/title_ft_<key>_s<seed>.npz` |
 | `PAPER_PRIORITY_KEEP=<ratio>` | fixes the share of recommended papers instead of calibrating it |
+| `PAPER_PRIORITY_PARTNER_BLEND=pkg_v2` | averages the final ranks with those of Package V2, a teammate's 27-model pipeline, read from `artifacts/pkg_v2_preds.npz` |
 | `PAPER_PRIORITY_ANALYSIS=1` | adds the nested cutoff check, the group ablation and the out-of-fold tables; the submission is unchanged (about 20 min) |
 | `PAPER_PRIORITY_COMPARE_ONLY=1` | with analysis on, skips the group ablation |
 
@@ -141,6 +144,7 @@ Run as `uv run python scripts/<name>.py`; `--help` lists the options.
 | `outer_validation.py`, `compare_holdout_sets.py` | strict holdout of 596 papers, and comparison of candidate final sets on it |
 | `final_set_sim.py` | expected best Private score of each set of three files |
 | `build_ft_title_oof.py`, `check_ft_title_oof.py`, `average_ft_caches.py` | fine-tuned-encoder caches, their label-leak check, and their mean |
+| `build_partner_cache.py` | converts the predictions of Package V2 (git branch `teammate-package`) into `artifacts/pkg_v2_preds.npz` |
 | `check_structure.py` | repository structure rules |
 
 Checks: `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run lint-imports`. The tests cover the metric against the Evaluation page, the cutoff search against an exhaustive scan, label-flip leakage checks, and an end-to-end run on synthetic data that needs no Kaggle file.
@@ -153,6 +157,9 @@ Checks: `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, 
 | [`intfloat/e5-large-v2`](https://huggingface.co/intfloat/e5-large-v2) | MIT | the final set, frozen (`artifacts/title_emb_e5_large_t.npz`) |
 | `BAAI/bge-small-en-v1.5` | MIT | F, fine-tuned inside each fold |
 | [`BAAI/bge-base-en-v1.5`](https://huggingface.co/BAAI/bge-base-en-v1.5), [`microsoft/deberta-v3-base`](https://huggingface.co/microsoft/deberta-v3-base) | MIT | AVG3, fine-tuned inside each fold |
+| [`allenai/specter2_base`](https://huggingface.co/allenai/specter2_base) (Apache-2.0), [`allenai/scibert_scivocab_uncased`](https://huggingface.co/allenai/scibert_scivocab_uncased) (none stated), `BAAI/bge-large-en-v1.5`, `intfloat/e5-large-v2`, [`WhereIsAI/UAE-Large-V1`](https://huggingface.co/WhereIsAI/UAE-Large-V1) (MIT) | see left | Package V2 in the blend, fine-tuned inside each fold |
+
+**External metadata.** Only the blend uses it: abstracts, topics, keywords and authors from OpenAlex and Crossref, matched by DOI or title (REPORT §6.5).
 
 **Use of test metadata.** TF-IDF vocabularies, SVD, clusterings, the co-author graph, block positions and title embeddings are computed on train and test metadata together, without labels. No test label or leaderboard score is used as a feature. Resources used only by experiments are cited in REPORT §6.5.
 
@@ -160,7 +167,7 @@ Checks: `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, 
 
 1. **Exclusion is the bottleneck.** `lics` and `cav` hold 249 of the 269 worthwhile papers that v4 excludes; per-venue cutoffs or models do not help (REPORT §5.3).
 2. **Split variance.** Each leaderboard half has 298 papers, with a simulated standard deviation of about 0.02.
-3. **Shared dependency.** All three final files use a fine-tuned block whose cache cannot be rebuilt bit for bit. Its test rows average 25 models and its out-of-fold rows 5, which cross-validation cannot see.
+3. **Shared dependency.** All three final files use fine-tuned encoders whose caches cannot be rebuilt bit for bit, and AVG3 is half of the blend. Its test rows average 25 models and its out-of-fold rows 5, which cross-validation cannot see.
 4. **Missing caches.** Without its cache the base or e5-large block falls back to zeros with a warning (`set to 0` in the log) and the file changes; the fine-tuned block stops with an error instead.
 5. **Base embedding cache.** It was built by an earlier encoder whose tokenizer is not in the repository; recomputing it changes 69 of 3,090 titles and swaps 4 papers in v4, so keep the committed cache.
 6. **Export details.** Priorities tied after rounding are separated by array position, and the keep quantile is taken before front-matter papers are removed. Both are part of the submitted files.

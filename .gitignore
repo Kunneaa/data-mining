@@ -29,6 +29,8 @@ artifacts/*
 !artifacts/title_ft_bge_base_ft_s42.npz
 !artifacts/title_ft_deberta_v3_base_ft_s42.npz
 !artifacts/title_ft_ft_avg3_s42.npz
+# Dự đoán của 27 mô hình Package V2 train lại, không chứa nhãn (configs/blend-avg3-pkgv2.env, REPORT §5.2.5)
+!artifacts/pkg_v2_preds.npz
 models/*.pt
 models/*.pkl
 reports/**/*.html

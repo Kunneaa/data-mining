@@ -11,7 +11,7 @@ from scipy.sparse import csr_matrix, hstack
 from sklearn.model_selection import RepeatedStratifiedKFold
 
 from paper_priority.modules.datasets import TARGET_MIN_ID
-from paper_priority.modules.evaluation import keep_mask
+from paper_priority.modules.evaluation import cutoff_priority, keep_mask
 from paper_priority.modules.featurize import (
     CROSS_FEATURE_NAMES,
     CrossMatrices,
@@ -35,6 +35,7 @@ from paper_priority.shared.config import (
     EXTRA_BLOCKS,
     FT_BLOCK,
     KEEP_OVERRIDE,
+    PARTNER_BLEND,
     SEED,
     TABLES_DIR,
 )
@@ -46,6 +47,7 @@ from .embedding_blocks import BLOCK_DIM, embedding_block_features
 from .finetuned_block import FT_BLOCK_DIM, finetuned_block_features
 from .level1_cv import RepeatSplit, binary_ridge_worth, combine_ordinal, level1_oof
 from .level2 import BLEND_WEIGHTS, LEVEL2_MODELS, fit_level2_fold
+from .partner_blend import blend_with_partner
 from .submission import build_submission, export_error_analysis, log_submission
 
 log = get_logger(__name__)
@@ -286,6 +288,13 @@ def run_cv_and_predict(full: pd.DataFrame, sub_df: pd.DataFrame) -> None:
     front_t = is_frontmatter[test_idx]
     kept_t = keep_mask(ens_g[test_idx], ens_w[test_idx], front_t, pool.beta, pool.keep)
     sub_out = build_submission(sub_df, full.loc[test_idx, "id"].values, ens_g[test_idx], kept_t)
+    if PARTNER_BLEND:  # trộn hạng với Package V2; mặc định tắt
+        sub_out = blend_with_partner(
+            sub_out,
+            full.loc[train_idx].set_index("id")["Label"],
+            pd.Series(cutoff_priority(g_val, w_val, pool.is_fm, pool.beta, pool.keep), pool.ids),
+            artifacts_dir / f"{PARTNER_BLEND}_preds.npz",
+        )
     sub_path = artifacts_dir / "submission.csv"
     sub_out.to_csv(sub_path, index=False)
 

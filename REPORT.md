@@ -8,12 +8,12 @@
 > - **Kaggle team name:** `Kunne Nguyen` (team id `17387203`)
 > - **Members, student IDs, contributions:** `<Member 1 (ID) - Contribution, ...>`
 > - **GitHub repository and final commit:** `https://github.com/Kunneaa/data-mining` @ `<git rev-parse HEAD at LMS submission>`
-> - **Kaggle submissions selected for the final ranking:** `59323710`, `58870182`, `58878143` (§5.5)
+> - **Kaggle submissions selected for the final ranking:** `59323710`, `58870182`, `59784272` (§5.5)
 
 ## Executive Summary
 One researcher in logic programming, knowledge representation and verification wants a reading queue over 596 new papers: drop those not worth reading and rank the rest (§1). Labels follow the venue and the title words; paper content adds nothing measurable (§2–3, §5.2.1). Because the metric rewards exclusion more than ordering (§1.3), we stack association rules, clustering, ordinal classification and regression over features built inside each fold, and calibrate the exclusion cutoff on the metric itself (§4).
 
-On the `id >= 713` pool the submitted v4 scores `0.6046` against `0.4917` for recommending everything. Of sixty-one pre-registered extensions, only a title encoder fine-tuned inside each fold (F) gives a large gain that replicates (`AUC(y>1)` `+0.019`, §5.2). Most remaining errors lie between ratings 1 and 2 (§5.3). The final set (F, F with a wider cutoff, and AVG3) was fixed by pre-registered rules and simulations, not by Public scores (§5.2.2).
+On the `id >= 713` pool the submitted v4 scores `0.6046` against `0.4917` for recommending everything. Of sixty-one pre-registered extensions, only a title encoder fine-tuned inside each fold (F) gives a large gain that replicates (`AUC(y>1)` `+0.019`, §5.2). Most remaining errors lie between ratings 1 and 2 (§5.3). The final set is F, AVG3 and a blend of AVG3 with a teammate's second pipeline. F and AVG3 entered by pre-registered rules; the blend gained less than its registered threshold and was selected by a team decision after its result was known (§5.2.2, §5.2.5).
 
 ---
 
@@ -49,7 +49,7 @@ We implement the formula of the competition *Evaluation* page exactly (unit-test
 
 | Issue | Evidence | Handling |
 | :--- | :--- | :--- |
-| Broken quoting in `Test.csv` | `pd.read_csv` fails: 34 titles and the multi-author lists contain unquoted commas (6 to 16 raw fields per line) | `parse_broken_test_csv` anchors each row on `id`, `doi` and the venue token followed by `year`; IDs match `Submission.csv` (`596/596`) |
+| Broken quoting in `Test.csv` | `pd.read_csv` fails: 34 titles and the multi-author lists contain unquoted commas (6 to 16 raw fields per line) | `parse_broken_test_csv` anchors each row on `id`, `doi` and the venue token followed by `year`; IDs match `Submission.csv` (`596/596`). The corrected `Test_fixed.csv` (on Kaggle since 2026-12-04) gives identical features |
 | Missing values, HTML | 192 of 2,494 training rows (`7.7%`) lack authors; 42 training and 15 test titles contain HTML entities | `has_no_author` flag (Insight 3); `html.unescape` + whitespace normalization |
 | Reused DOIs and URLs | 13 DOIs occur more than once; one CEUR URL is attached to 27 distinct papers (25 train, 2 test); two Semantic Scholar URLs link train/test pairs | DOIs mapped to their prefix (`ceur`, `s2`), never used as identifiers (§5.4 item 1) |
 | Duplicates and label noise | 6 titles occur more than once (16 rows, all in `train.csv`); 2 papers carry two different labels (`id=110`/`122`: `3` and `5`; `id=273`/`1341`: `4` and `3`); no paper is in both train and test | all rows kept: duplication bounds the label noise at 2 pairs |
@@ -152,7 +152,7 @@ The cutoff is calibrated on `id >= 713` against the full validation and 298-pape
 
   Ordering alone raises relevance only from `0.326` to `0.363`; exclusion gives up a quarter of the coverage for `+0.146` relevance. On 298-paper splits, perfect exclusion with our ordering would reach about `0.74`, perfect ordering with our exclusion only about `0.64` (current `0.62`): the costly errors are worthwhile papers excluded and `Label = 1` papers kept (§5.3).
 - **Audits of this protocol (Appendix C).** The label-flip tests cover first-order leakage only: Level-2 trains on meta-features from other folds, whose Level-1 fits could see the evaluation fold's labels, so the historical cross-validation is optimistic. On strict outer holdouts of 596 papers (`scripts/outer_validation.py`), F's historical predictions scored `+0.00954` and `+0.00269` above the strict ones in the two cohorts. The cross-validation numbers are therefore screening results, and the final sets were compared on strict holdouts (§5.2.2).
-- **Rule 7 disclosures (resources in §6.5).** TF-IDF, SVD, clusterings, the author graph, block positions and title embeddings use train + test metadata without labels; only the two rejected pre-training candidates of Appendix A also train on unlabelled test titles; external paper metadata is used only in experiments, in the deselected file `58546335` and in two observation uploads (`59131515`, `59750721`), retrieved by DOI or, for `59750721`, also by title. No file of the final set uses it. No test label or leaderboard feedback is used as a feature.
+- **Rule 7 disclosures (resources in §6.5).** TF-IDF, SVD, clusterings, the author graph, block positions and title embeddings use train + test metadata without labels; only the two rejected pre-training candidates of Appendix A also train on unlabelled test titles; external paper metadata is used only in experiments, in the deselected file `58546335`, in two observation uploads (`59131515`, `59750721`) and, through Package V2, in the blend of the final set (`59784272`); it was retrieved by DOI and, for Package V2, also by title. No test label or leaderboard feedback is used as a feature.
 
 ### 5.2 Ablation Results (`reports/tables/validation_summary.csv`, Figure 3)
 
@@ -206,9 +206,10 @@ The cutoff assumes the `59.4%` worthwhile rate of the pool (Insight 5), yet v4's
 | 2026-11-25 | F replaces T2 | F met the rule on two seed sets and keeps a gain on the 713 early papers; T2 does not |
 | 2026-11-25 | F at `keep = 0.64` replaces v4 | E[max] of the sets that contain F: `0.6306` / `0.6432` (natural / `65%`) against `0.6298` / `0.6401`; plain e5-large stands in for e5-large + external |
 | 2026-12-04 | AVG3 replaces e5-large + external | rule registered before the run on a reserve cohort of 596 pool papers (Appendix D) |
+| 2026-12-13 | blend of AVG3 and Package V2 replaces F at `keep = 0.64` | below its registered threshold; selected by a team decision after its result was known (§5.2.5) |
 
-- **Accepted costs of the last step.** AVG3 (F with the mean of three fine-tuned encoders) failed the pool screen, its gain is not replicated on the early papers, the reserve cohort belongs to the pool, and no selected file is now free of the fine-tuned block. AVG3 was also designed after the Public scores of its bge-base and DeBERTa-v3 parts were known, so its nomination is not independent of the Public board; the pool evidence alone could not admit it.
-- **Role of the Public leaderboard.** No set was chosen by its own Public score. In a retrospective simulation, picking the best Public score among 10–30 cutoff variants raised the Public score by `0.003–0.005` and gave a Private score about `0.005` below F. The files uploaded from 2026-11-29 only to observe the Public score are listed in [`docs/public-observations.md`](docs/public-observations.md).
+- **Accepted costs of the AVG3 step.** AVG3 (F with the mean of three fine-tuned encoders) failed the pool screen, its gain is not replicated on the early papers, the reserve cohort belongs to the pool, and no selected file is now free of the fine-tuned block. AVG3 was also designed after the Public scores of its bge-base and DeBERTa-v3 parts were known, so its nomination is not independent of the Public board; the pool evidence alone could not admit it.
+- **Role of the Public leaderboard.** Until 2026-12-04 no set was chosen by its own Public score. The last step was decided with the Public score of an earlier version of the blend already known (§5.2.5). In a retrospective simulation, picking the best Public score among 10–30 cutoff variants raised the Public score by `0.003–0.005` and gave a Private score about `0.005` below F. The files uploaded from 2026-11-29 only to observe the Public score are listed in [`docs/public-observations.md`](docs/public-observations.md).
 - **Variability.** The simulated differences between candidate sets (below `0.004`) are far below the std of the maximum (`≈ 0.019`): the set is a hedge, not evidence.
 
 #### 5.2.3 Itemset and Topic-Cluster Features
@@ -220,7 +221,7 @@ Test rows take their fold features from the whole training set, out-of-fold rows
 - **No asymmetry effect.** Averaging the test features over the five fold references instead changes the score by `−0.0001` on average, with both signs within every seed, so the default is kept.
 
 #### 5.2.5 Blend with a Teammate's Second Pipeline
-A team member built a second, independent solution ("Package V2"). It combines 27 models with learned weights: TF-IDF and metadata models, LightGBM / CatBoost / XGBoost on metadata, embeddings and abstracts, a multi-task MLP, and ten fine-tuned encoders (SPECTER2, SciBERT, bge-large, e5-large, UAE-large) on the title alone or with paper context. Unlike the final set, it uses external metadata: abstracts, topics, keywords and authors from OpenAlex and Crossref (§6.5).
+A team member built a second, independent solution ("Package V2"). It combines 27 models with learned weights: TF-IDF and metadata models, LightGBM / CatBoost / XGBoost on metadata, embeddings and abstracts, a multi-task MLP, and ten fine-tuned encoders (SPECTER2, SciBERT, bge-large, e5-large, UAE-large) on the title alone or with paper context. Unlike our own pipeline, it uses external metadata: abstracts, topics, keywords and authors from OpenAlex and Crossref (§6.5).
 
 - **One candidate, one formula.** Before the blend or any retrained model had an out-of-fold score, we fixed the formula (mean of the percentile ranks of AVG3 and Package V2; number of kept papers = mean of the two) and the rule: at least `+0.005` over AVG3 on 500 paired 298-paper draws at each of the seeds 42 / 43 / 44. It is the 61st configuration measured on the pool and was scored once. The details of the retraining were added to the rule after the Public score of the earlier upload (see below) was known; the formula and the threshold were not changed.
 - **Retraining.** The original code picks the best epoch and the tree count on the fold it is scored on, which makes its out-of-fold scores optimistic. We retrained all 27 models with the same folds, seeds and hyperparameters, but with the last epoch for neural models and with tree counts chosen on 20% of the fold's training rows. Package V2 then scores `0.6265` on the split simulation, against `0.6293` reported by its author; the hardware and numeric precision also differ, so the gap is not due to the epoch choice alone.
@@ -231,7 +232,14 @@ A team member built a second, independent solution ("Package V2"). It combines 2
 | 43 | `0.6310` | `0.6265` | `0.6322` | `+0.0012` (`0.0061`) |
 | 44 | `0.6303` | `0.6265` | `0.6320` | `+0.0017` (`0.0062`) |
 
-**Decision: rejected.** The gain is positive at every seed but about a third of the required `+0.005`, and the blend wins only `60–62%` of the draws, so the final set is unchanged. If the blend replaced one file of the final set, the simulated best-of-three score of §5.2.2 would change by `−0.0003` to `+0.0032` depending on the seed, the scenario and the file replaced (2,000 draws each), at most about a sixth of the std of one 298-paper half (`≈ 0.02`). A blend with the teammate's original file had been uploaded before this check, for observation only (`59750721`, Public `0.67257`, our highest); that score took no part in the decision. These out-of-fold scores keep an indirect label dependency (label-based features and the blending layer use models that saw the scored fold), so they screen candidates and do not estimate the Private score. The blending code is kept at the git tag `archive/blend-pkgv2`.
+**Result: below the registered threshold.** The gain is positive at every seed but about a third of the required `+0.005`, and the blend wins only `60–62%` of the draws.
+
+**Decision: selected anyway, as a change of rule.** On 2026-12-13, after the result above was known, the team decided that any measured improvement is enough to update the final set, and the blend replaced F at `keep = 0.64`. The decision was taken with these facts in view:
+- In the simulation of §5.2.2 (2,000 draws each), the swap changes the expected best-of-three score by `+0.0017 / +0.0022 / +0.0029` at the natural worthwhile rate and by `−0.0003 / +0.0013 / +0.0027` at `65%`, for seeds 42 / 43 / 44. This is at most about a seventh of the std of one 298-paper half (`≈ 0.02`). AVG3 and F stay in the set, which limits the loss if the blend is worse.
+- It is not independent of the Public board: an earlier blend with the teammate's original predictions (`59750721`, uploaded for observation) had already scored `0.67257`, our highest score at the time. The selected file, built from the retrained models, was uploaded after the decision and scored `0.67286` (`59784272`).
+- The out-of-fold scores keep an indirect label dependency (label-based features and the blending layer use models that saw the scored fold), so they screen candidates and do not estimate the Private score.
+
+**Reproduction.** `configs/blend-avg3-pkgv2.env` rebuilds the file from `artifacts/pkg_v2_preds.npz`, the predictions of the 27 retrained models (no labels). The training code of these models is in the git branch `teammate-package` (`run_retrain.sh`, about 11 hours of computation on an Apple M1 Pro); `scripts/build_partner_cache.py` converts its outputs.
 
 ### 5.3 Representative Error Analysis (`reports/tables/error_analysis.csv`)
 **Where the errors are.** v4's out-of-fold predictions and cutoff by subgroup (`id >= 713`; the score is the metric restricted to the subgroup; `reports/tables/subgroups.csv` from `scripts/subgroup_diagnostics.py`):
@@ -304,9 +312,10 @@ Exact copies are in `reports/submissions/`; the configurations, expected SHA-256
 
 | File | Kaggle submission · date | Public | Status |
 | :--- | :--- | :---: | :--- |
-| `2026-12-03-f-avg3-s42.csv` (AVG3; 322 recommended) | `59323710` · 2026-12-04 | `0.66310` | **final set** |
+| `2026-12-13-blend-avg3-pkgv2-s42.csv` (blend of AVG3 and Package V2; 340 recommended) | `59784272` · 2026-12-13 | `0.67286` | **final set** |
+| `2026-12-03-f-avg3-s42.csv` (AVG3; 322) | `59323710` · 2026-12-04 | `0.66310` | **final set** |
 | `2026-11-25-e5-bgeft-keep058.csv` (F; 346) | `58870182` · 2026-11-25 | `0.66474` | **final set** |
-| `2026-11-25-e5-bgeft-keep064.csv` (F, `keep = 0.64`; 381) | `58878143` · 2026-11-25 | `0.66452` | **final set** |
+| `2026-11-25-e5-bgeft-keep064.csv` (F, `keep = 0.64`; 381) | `58878143` · 2026-11-25 | `0.66452` | selected until 2026-12-13 |
 | `2026-11-18-v4-keep056.csv` (v4; 334) | `58539814` · 2026-11-19 | `0.65318` | selected until 2026-11-25 |
 | `2026-11-19-e5ext-keep056.csv` (e5-large + DOI metadata) | `58546335` · 2026-11-19 | `0.66229` | selected until 2026-12-04 |
 | `2026-11-24-e5-qwen4b-tuned-keep056.csv` (T2) | `58827094` · 2026-11-24 | `0.65290` | selected until 2026-11-25 |
@@ -343,7 +352,7 @@ The submitted queue drops `44%` of the catalog. Relevance along the queue rises 
 - **Limits of the evidence for F.** Most of it comes from the same pool as every other number here, and T2 shows that a confirmation on new seeds does not protect against that. On the early papers F's gain is positive in every venue but smaller than on the pool (§5.2.1). F has not been through the pseudo-test of §5.2.4, which needs the encoder fine-tuned again for every hidden quarter.
 
   Since 2026-11-25 a candidate must therefore pass the corrected test at `0.05` divided by the number of configurations already measured on the pool and show a positive gain on the early papers (`scripts/compare_runs.py --tested`, `scripts/early_rows_check.py`); F passes this stricter rule (corrected `p ≤ 0.0009` against `0.05 / 31`) and T2 does not.
-- **Split noise and the final rank.** One leaderboard half has 298 papers (simulated std `≈ 0.02`). On 2026-12-08 the Public leaderboard listed 36 entries, and the ranking bands of the course (Rules §4) change at ranks 4, 8, 11, 15, 18 and 22, where the Public scores were `0.67698`, `0.67191`, `0.67072`, `0.66800`, `0.66547` and `0.65849`. Ranks 8 and 18 are `0.0064` apart, a third of that std, so the Private rank inside this range depends mostly on which 298 papers were drawn. We did not respond by tuning on the Public score (§5.2.2).
+- **Split noise and the final rank.** One leaderboard half has 298 papers (simulated std `≈ 0.02`). On 2026-12-08 the Public leaderboard listed 36 entries, and the ranking bands of the course (Rules §4) change at ranks 4, 8, 11, 15, 18 and 22, where the Public scores were `0.67698`, `0.67191`, `0.67072`, `0.66800`, `0.66547` and `0.65849`. Ranks 8 and 18 are `0.0064` apart, a third of that std, so the Private rank inside this range depends mostly on which 298 papers were drawn. No model or cutoff was tuned on the Public score (§5.2.2; §5.2.5 describes what was known when the blend was selected).
 - **Next steps.** The pseudo-test for F, and an LLM relevance score built only from in-fold examples, for which published comparisons temper expectations: supervised classifiers on embeddings beat zero-shot LLMs on classification at a fraction of the cost (*The Embedder's Dilemma*, 2026). The encoder and stacker experiments found overlapping predictions and the dataset has conflicting duplicate labels, so we keep F until an alternative shows a paired improvement on a held-out cohort. A model card for the submitted pipeline is in Appendix B.
 
 ### 6.5 External Resources and Citations (Competition Rule 7)
@@ -354,9 +363,9 @@ The submitted queue drops `44%` of the catalog. Relevance along the queue rises 
 
 **Models used only in experiments** (Appendix A): `BAAI/bge-large-en-v1.5`, [`thenlper/gte-large`](https://huggingface.co/thenlper/gte-large) and `gte-small` (Li et al., 2023), `intfloat/e5-small-v2`, `all-MiniLM-L12-v2`, [`Qwen3-Embedding`](https://huggingface.co/Qwen/Qwen3-Embedding-4B) 0.6B and 4B (Zhang et al., 2025, [arXiv:2506.05176](https://arxiv.org/abs/2506.05176); Apache-2.0), and [`TabPFN v2`](https://huggingface.co/Prior-Labs/TabPFN-v2-clf) (Hollmann et al., Nature 637, 2025).
 
-**Models used only in Package V2** (§5.2.5): [`allenai/specter2_base`](https://huggingface.co/allenai/specter2_base) (commit `3447645`, Apache-2.0), [`allenai/scibert_scivocab_uncased`](https://huggingface.co/allenai/scibert_scivocab_uncased) (commit `24f92d3`; its model card states no licence), [`WhereIsAI/UAE-Large-V1`](https://huggingface.co/WhereIsAI/UAE-Large-V1) (commit `9c9b2c9`, MIT), `BAAI/bge-large-en-v1.5` (commit `d4aa690`, MIT) and `intfloat/e5-large-v2` (commit `f169b11`, MIT).
+**Models used in Package V2**, and through it in the blend of the final set (§5.2.5): [`allenai/specter2_base`](https://huggingface.co/allenai/specter2_base) (commit `3447645`, Apache-2.0), [`allenai/scibert_scivocab_uncased`](https://huggingface.co/allenai/scibert_scivocab_uncased) (commit `24f92d3`; its model card states no licence), [`WhereIsAI/UAE-Large-V1`](https://huggingface.co/WhereIsAI/UAE-Large-V1) (commit `9c9b2c9`, MIT), `BAAI/bge-large-en-v1.5` (commit `d4aa690`, MIT) and `intfloat/e5-large-v2` (commit `f169b11`, MIT).
 
-**External data used only in experiments, in the deselected file `58546335` and in the observation uploads `59131515` and `59750721`:** abstracts, TLDRs, fields of study, topics and SPECTER2 vectors (Singh et al., 2023) retrieved by DOI on 2026-11-19 from the [Semantic Scholar Academic Graph](https://api.semanticscholar.org/api-docs/graph) (Kinney et al., 2023), [OpenAlex](https://docs.openalex.org) (Priem et al., 2022; CC0) and [Crossref](https://api.crossref.org); paper titles of the [DBLP](https://dblp.org) XML dump for unlabelled pre-training. For this data only DOIs or paper ids were sent, no titles or labels. Package V2 retrieved its own metadata from OpenAlex and Crossref; papers not matched by DOI in OpenAlex were looked up in Crossref by title, so their titles were sent, but no labels.
+**External data.** Used in experiments, in the deselected file `58546335` and in the observation upload `59131515`: abstracts, TLDRs, fields of study, topics and SPECTER2 vectors (Singh et al., 2023) retrieved by DOI on 2026-11-19 from the [Semantic Scholar Academic Graph](https://api.semanticscholar.org/api-docs/graph) (Kinney et al., 2023), [OpenAlex](https://docs.openalex.org) (Priem et al., 2022; CC0) and [Crossref](https://api.crossref.org); paper titles of the [DBLP](https://dblp.org) XML dump for unlabelled pre-training. For this data only DOIs or paper ids were sent, no titles or labels. Used in the blend of the final set (`59784272`) and in `59750721`: Package V2 retrieved its own metadata from OpenAlex and Crossref; papers not matched by DOI in OpenAlex were looked up in Crossref by title, so their titles were sent, but no labels.
 
 **Methods:**
 - Itemsets and rules: R. Agrawal and R. Srikant, VLDB 1994; B. Liu, W. Hsu and Y. Ma, KDD 1998; R. Bayardo, R. Agrawal and D. Gunopulos, ICDE 1999.
@@ -420,7 +429,7 @@ Protocol of §5.1 on `id >= 713`. Δ columns are differences to the stated refer
 | R51: Qwen3-0.6B, last seven layers trained | `−0.0080` (42) | `−0.0011` (42) | `0.160` | — | reject |
 | R52 / R53: venue-weighted loss / binary head | `−0.0005` / `−0.0010` (42) | `0.0000` / `−0.0009` (42) | `0.213` / `0.331` | — | reject |
 | R54: mean of F at three seeds | `+0.0001` (42) | `+0.0007` (42) | `0.897` | — | reject |
-| Blend of AVG3 and Package V2 (§5.2.5; reference AVG3) | — | `+0.0017 / +0.0012 / +0.0017` | — | — | reject |
+| **Blend of AVG3 and Package V2** (§5.2.5; reference AVG3) | — | `+0.0017 / +0.0012 / +0.0017` | — | — | below the rule; **final set** by team decision |
 | R56: e5-large fine-tuned in place of BGE-small | `−0.0032` (42) | `+0.0006` (42) | `0.397` | — | reject |
 
 *R44 (Level-2 refitted on all training rows) was judged on two outer holdouts, where it changed the score by `−0.0003` and `−0.0021`. Seven Level-2 or list-level variants without a switch stayed between `−0.0019` and `+0.0008`: XGBoost `rank:ndcg` and `rank:pairwise`, ordinal and hurdle expected gain, seed bagging, seed or model averaging, and a per-batch list length.*
@@ -440,7 +449,7 @@ Protocol of §5.1 on `id >= 713`. Δ columns are differences to the stated refer
 
 ## Appendix B. Model Card (submitted pipeline v4)
 
-The card describes the default pipeline (v4). The three files selected for the final ranking add the e5-large title block to it and a title encoder fine-tuned inside each fold: BGE-small in two of them, the mean of BGE-small, `bge-base` and DeBERTa-v3 in the third (§5.2.1–5.2.2); intended use, limits and data are the same.
+The card describes the default pipeline (v4). The three files selected for the final ranking extend it: F and AVG3 add the e5-large title block and a title encoder fine-tuned inside each fold (BGE-small in F, the mean of BGE-small, `bge-base` and DeBERTa-v3 in AVG3; §5.2.1–5.2.2), and the third averages the ranks of AVG3 with those of Package V2, which also uses external metadata (§5.2.5). Intended use and limits are the same.
 
 | Item | Content |
 | :--- | :--- |
@@ -450,7 +459,7 @@ The card describes the default pipeline (v4). The three files selected for the f
 | **Training data** | `train.csv`: 2,494 papers rated 1–5 by one annotator, 2016–2026 (only ICLP and the most recent KR papers below `id = 713`); scored pool `id >= 713` (1,781 papers, `59.4%` worthwhile). Known label noise: two duplicated papers carry different labels (§2.1). |
 | **Evaluation** | 3×5 repeated CV on the pool (§5.1): metric `0.6046` (`Q = 0.508`, `R = 0.746`), simulated 298-paper splits `0.6186 ± 0.0209` (`0.6166` with the cutoff nested), end-to-end pseudo-test `0.6109 ± 0.0104`, `AUC(y>1) = 0.804`. Public leaderboard `0.600`–`0.669` for our uploads to 2026-12-03, each a single 298-paper draw. |
 | **Performance by group** | `AUC(y>1)` `0.90` (`lpnmr`), `0.85` (`kr`), `0.79` (`cav`), `0.72` (`lics`); `lics` and `cav` hold 249 of the 269 worthwhile papers that are excluded. A venue-specific cutoff or venue-specific models do not close the gap (§5.3). |
-| **Considerations** | A personal-preference model built from public bibliographic records; the default pipeline sends nothing to external services (external metadata was used only by the deselected file `58546335` and the observation uploads `59131515` and `59750721`, §6.5). An exclusion error hides a paper from the reader, so the excluded list is worth a periodic skim. |
+| **Considerations** | A personal-preference model built from public bibliographic records; the default pipeline sends nothing to external services (external metadata is used by the blend `59784272`, the deselected file `58546335` and the observation uploads `59131515` and `59750721`, §6.5). An exclusion error hides a paper from the reader, so the excluded list is worth a periodic skim. |
 | **Maintenance** | Refit when the reader rates new papers; re-check the keep ratio, which follows the worthwhile rate (§5.2.2), and the per-venue diagnostics (`scripts/subgroup_diagnostics.py`). Versions are pinned in `uv.lock`, and the submitted files reproduce byte-for-byte with the default thread settings (README §3–4). |
 
 ## Appendix C. Validation Audits (§5.1)

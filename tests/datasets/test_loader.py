@@ -46,3 +46,24 @@ def test_row_without_known_venue_raises(tmp_path) -> None:
 def test_dataset_constants() -> None:
     assert sorted(KNOWN_VENUES) == ["cav", "iclp", "kr", "lics", "lpnmr"]
     assert TARGET_MIN_ID == 713  # id < 713: toàn bộ ICLP + KR sớm, không có trong Test.csv
+
+
+FIXED_CSV = (
+    "id,title,venue,year,authors,doi,authors_list\n"
+    '720,"Foo, Bar\'s Baz.",kr,2020,"Ann Lee,Bo Ray",10.1/x,"[\'Ann Lee\', \'Bo Ray\']"\n'
+    "721,Solo.,cav,2021,,10.1/y,[]\n"
+)
+
+
+@pytest.mark.parametrize("name", ["Test.csv", "Test_fixed.csv"])
+def test_fixed_kaggle_file_is_read_under_either_name(tmp_path, name) -> None:
+    """Bản sửa quote (Kaggle, 04/12/2026) có thêm cột authors_list: DOI không được lấy từ cột cuối."""
+    (tmp_path / name).write_text(FIXED_CSV, encoding="utf-8")
+
+    df = parse_broken_test_csv(str(tmp_path / "Test.csv"))
+
+    assert list(df.columns) == ["id", "title", "venue", "year", "authors", "doi"]
+    assert df["id"].tolist() == [720, 721]
+    assert df["title"].tolist() == ["Foo, Bar's Baz.", "Solo."]
+    assert df["authors"].tolist() == ["Ann Lee,Bo Ray", ""]
+    assert df["doi"].tolist() == ["10.1/x", "10.1/y"]
