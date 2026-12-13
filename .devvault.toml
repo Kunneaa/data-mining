@@ -28,7 +28,7 @@ high_risk_paths = ["configs/**", "reports/submissions/**", "artifacts/*.npz", ".
 # data/raw/: dữ liệu thô của cuộc thi, chỉ đọc.
 deny_paths = [".env", "data/raw/**"]
 
-# Golden: 4 cấu hình nộp chạy tuần tự trong bản sao tạm (~12 phút), sha256 sản phẩm + số đo so với
+# Golden: 5 cấu hình nộp chạy tuần tự trong bản sao tạm (~12 phút), sha256 sản phẩm + số đo so với
 # tests/golden/golden.ref.*.txt (bản tóm tắt, 40 KB), in KHOP/LECH; không ghi file vào repo.
 [golden]
 run = [
