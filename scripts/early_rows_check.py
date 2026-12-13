@@ -25,7 +25,7 @@ import pandas as pd
 from sklearn.metrics import roc_auc_score
 
 from paper_priority.modules.datasets import TARGET_MIN_ID
-from paper_priority.modules.preprocessing import load_and_clean_data
+from paper_priority.modules.preprocessing import load_competition_data
 from paper_priority.shared.config import DATA_DIR, SEED, TABLES_DIR
 
 N_BOOT, MIN_ROWS = 2000, 100  # số lượt bootstrap; venue ít bài hơn MIN_ROWS thì không tách riêng
@@ -33,10 +33,7 @@ N_BOOT, MIN_ROWS = 2000, 100  # số lượt bootstrap; venue ít bài hơn MIN_
 
 def load_papers() -> pd.DataFrame:
     """Bài train theo id: venue, nhãn "đáng đọc" (y > 1) và phần (pool / early)."""
-    d = Path(DATA_DIR)
-    full, _ = load_and_clean_data(
-        str(d / "train.csv"), str(d / "Test.csv"), str(d / "Submission.csv")
-    )
+    full, _ = load_competition_data(DATA_DIR)
     train = full[full["is_test"] == 0]
     return pd.DataFrame(
         {

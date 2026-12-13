@@ -30,7 +30,7 @@ from sklearn.model_selection import StratifiedKFold
 
 from paper_priority.modules.datasets import TARGET_MIN_ID
 from paper_priority.modules.evaluation import compute_competition_metric
-from paper_priority.modules.preprocessing import load_and_clean_data
+from paper_priority.modules.preprocessing import load_competition_data
 from paper_priority.shared.config import DATA_DIR, TABLES_DIR
 
 SEEDS = (42, 43, 44)
@@ -38,10 +38,7 @@ SEEDS = (42, 43, 44)
 
 def load_pool() -> tuple[pd.DataFrame, dict, pd.DataFrame]:
     """(pool đã ghép nhãn + metadata, meta của lần chạy, bảng train đầy đủ)."""
-    d = Path(DATA_DIR)
-    full, _ = load_and_clean_data(
-        str(d / "train.csv"), str(d / "Test.csv"), str(d / "Submission.csv")
-    )
+    full, _ = load_competition_data(DATA_DIR)
     train = full[full["is_test"] == 0].reset_index(drop=True)
     oof = pd.read_csv(Path(TABLES_DIR) / "oof_pool.csv")
     meta = json.loads((Path(TABLES_DIR) / "analysis_meta.json").read_text())

@@ -24,7 +24,7 @@ from sklearn.model_selection import StratifiedKFold
 
 from paper_priority.modules.datasets import TARGET_MIN_ID
 from paper_priority.modules.evaluation import compute_competition_metric
-from paper_priority.modules.preprocessing import add_venue_year_positions, load_and_clean_data
+from paper_priority.modules.preprocessing import add_venue_year_positions, load_competition_data
 from paper_priority.modules.training import run_cv_and_predict
 from paper_priority.shared.config import ARTIFACTS_DIR, DATA_DIR, SEED
 
@@ -69,10 +69,7 @@ def main() -> None:
     ap.add_argument("--fold", type=int, required=True)
     ap.add_argument("--folds", type=int, default=4)
     args = ap.parse_args()
-    data = Path(DATA_DIR)
-    full, _ = load_and_clean_data(
-        str(data / "train.csv"), str(data / "Test.csv"), str(data / "Submission.csv")
-    )
+    full, _ = load_competition_data(DATA_DIR)
     full, y_true = hide_fold(full, args.fold, args.folds)
     write_filtered_cache(full)
     ids = full.loc[full["is_test"] == 1, "id"].to_numpy()

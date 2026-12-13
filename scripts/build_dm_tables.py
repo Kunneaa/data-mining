@@ -17,7 +17,7 @@ from paper_priority.modules.featurize import (
     build_unsupervised_representations,
     itemset_rule_table,
 )
-from paper_priority.modules.preprocessing import load_and_clean_data
+from paper_priority.modules.preprocessing import load_competition_data
 from paper_priority.modules.reporting import (
     export_cluster_profiles,
     export_dm_figure,
@@ -29,10 +29,7 @@ MIN_COUNT = 10  # như bảng association_rules
 
 
 def main() -> None:
-    data = Path(DATA_DIR)
-    full, _ = load_and_clean_data(
-        str(data / "train.csv"), str(data / "Test.csv"), str(data / "Submission.csv")
-    )
+    full, _ = load_competition_data(DATA_DIR)
     reps = build_unsupervised_representations(full)
     train = np.where(full["is_test"] == 0)[0]
     labels = full.loc[train, "Label"].to_numpy(dtype=float)

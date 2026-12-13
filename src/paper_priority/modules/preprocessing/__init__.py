@@ -6,6 +6,7 @@ from .cleaning import (
     extract_doi_prefix,
     get_subvenue,
     load_and_clean_data,
+    load_competition_data,
     parse_authors,
     parse_doi_struct,
 )
@@ -16,6 +17,7 @@ __all__ = [
     "extract_doi_prefix",
     "get_subvenue",
     "load_and_clean_data",
+    "load_competition_data",
     "parse_authors",
     "parse_doi_struct",
 ]

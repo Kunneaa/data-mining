@@ -10,12 +10,11 @@ Khoảng 1 phút (bge_small); in ba độ lệch lớn nhất và thoát với m
 """
 
 import argparse
-from pathlib import Path
 
 import build_ft_title_oof as ft
 import numpy as np
 
-from paper_priority.modules.preprocessing import load_and_clean_data
+from paper_priority.modules.preprocessing import load_competition_data
 from paper_priority.modules.training import early_paper_weights
 from paper_priority.shared.config import DATA_DIR
 
@@ -27,10 +26,7 @@ def main() -> None:
     ap.add_argument("--model", choices=sorted(ft.BACKBONES), default="bge_small")
     backbone = ft.BACKBONES[ap.parse_args().model]
     ft.MAX_EPOCHS, ft.N_INNER = 2, 2
-    d = Path(DATA_DIR)
-    full, _ = load_and_clean_data(
-        str(d / "train.csv"), str(d / "Test.csv"), str(d / "Submission.csv")
-    )
+    full, _ = load_competition_data(DATA_DIR)
     labels = full["Label"].to_numpy(dtype=float)
     rows = np.random.default_rng(0).permutation(np.where(full["is_test"] == 0)[0])
     ref, ev = rows[:N_REF], rows[N_REF : N_REF + N_EVAL]

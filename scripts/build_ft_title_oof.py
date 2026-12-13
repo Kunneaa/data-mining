@@ -32,7 +32,7 @@ from huggingface_hub import snapshot_download
 from sklearn.model_selection import RepeatedStratifiedKFold, StratifiedKFold
 from transformers import AutoConfig, AutoModel, AutoTokenizer
 
-from paper_priority.modules.preprocessing import load_and_clean_data
+from paper_priority.modules.preprocessing import load_competition_data
 from paper_priority.modules.training import early_paper_weights
 from paper_priority.shared.config import ARTIFACTS_DIR, DATA_DIR, SEED
 
@@ -223,10 +223,7 @@ def fold_predictions(
 
 
 def build_model(device: str, backbone: Backbone) -> tuple[TitleOrdinalModel, pd.DataFrame]:
-    d = Path(DATA_DIR)
-    full, _ = load_and_clean_data(
-        str(d / "train.csv"), str(d / "Test.csv"), str(d / "Submission.csv")
-    )
+    full, _ = load_competition_data(DATA_DIR)
     model = TitleOrdinalModel(
         download(backbone),
         full["clean_title"].tolist(),

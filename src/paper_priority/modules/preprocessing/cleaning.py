@@ -2,6 +2,7 @@
 
 import html
 import re
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -117,3 +118,9 @@ def load_and_clean_data(
 
     add_venue_year_positions(full)
     return full, sub
+
+
+def load_competition_data(data_dir: str | Path) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """`load_and_clean_data` trên ba file Kaggle của thư mục `data_dir`."""
+    d = Path(data_dir)
+    return load_and_clean_data(str(d / "train.csv"), str(d / "Test.csv"), str(d / "Submission.csv"))
