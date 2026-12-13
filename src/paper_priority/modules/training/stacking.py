@@ -34,7 +34,6 @@ from paper_priority.shared.config import (
     ARTIFACTS_DIR,
     EXTRA_BLOCKS,
     FT_BLOCK,
-    KEEP_OVERRIDE,
     PARTNER_BLEND,
     SEED,
     TABLES_DIR,
@@ -266,10 +265,6 @@ def run_cv_and_predict(full: pd.DataFrame, sub_df: pd.DataFrame) -> None:
     acc_pool = {k: (g[pool_idx], w[pool_idx]) for k, (g, w) in acc.items()}
     block_keys = [*inp.extra_embs, *FT_KEYS]
     summary_df = validation_summary(pool, acc_pool, (g_val, w_val), block_keys)
-    if KEEP_OVERRIDE is not None:  # số log ở đúng keep đã ghi đè
-        fin = summary_df.set_index("model").loc["Final_Ensemble_Calibrated"]
-        scores["full"] = (fin["val_score_raw"], fin["val_Q"], fin["val_R"])
-        scores["sim"] = (fin["priv_298_mean"], fin["priv_298_std"])
     summary_df.to_csv(tables_dir / "validation_summary.csv", index=False)
 
     kept_val = keep_mask(g_val, w_val, pool.is_fm, pool.beta, pool.keep)

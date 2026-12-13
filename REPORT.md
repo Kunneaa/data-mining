@@ -2,11 +2,12 @@
 
 - **Competition:** [Assignment Data Mining - 261](https://www.kaggle.com/competitions/assignment-data-mining-261/overview)
 - **Source code:** [`src/paper_priority/`](src/paper_priority/); reproduction guide: [`README.md`](README.md)
-- **Submitted CSVs:** [`reports/submissions/`](reports/submissions/) (exact files, record in §5.5)
+- **Submitted CSVs:** [`reports/submissions/`](reports/submissions/) (exact files of the final set and v4; full record in §5.5)
 
 > **Team & Submission Metadata (complete before the LMS submission):**
 > - **Kaggle team name:** `để em cố nha sếp` (team id `17387203`; `Kunne Nguyen` before the team merge)
 > - **Members, student IDs, contributions:** `<Member 1 (ID) - Contribution, ...>`
+> - **Lecturer's agreement to combine the two solutions (§5.2.5):** `<date, channel>`
 > - **GitHub repository and final commit:** `https://github.com/Kunneaa/data-mining` @ `<git rev-parse HEAD at LMS submission>`
 > - **Kaggle submissions selected for the final ranking:** `59323710`, `58870182`, `59784272` (§5.5)
 
@@ -152,7 +153,7 @@ The cutoff is calibrated on `id >= 713` against the full validation and 298-pape
 
   Ordering alone raises relevance only from `0.326` to `0.363`; exclusion gives up a quarter of the coverage for `+0.146` relevance. On 298-paper splits, perfect exclusion with our ordering would reach about `0.74`, perfect ordering with our exclusion only about `0.64` (current `0.62`): the costly errors are worthwhile papers excluded and `Label = 1` papers kept (§5.3).
 - **Audits of this protocol (Appendix C).** The label-flip tests cover first-order leakage only: Level-2 trains on meta-features from other folds, whose Level-1 fits could see the evaluation fold's labels, so the historical cross-validation is optimistic. On strict outer holdouts of 596 papers (`scripts/outer_validation.py`), F's historical predictions scored `+0.00954` and `+0.00269` above the strict ones in the two cohorts. The cross-validation numbers are therefore screening results, and the final sets were compared on strict holdouts (§5.2.2).
-- **Rule 7 disclosures (resources in §6.5).** TF-IDF, SVD, clusterings, the author graph, block positions and title embeddings use train + test metadata without labels; only the two rejected pre-training candidates of Appendix A also train on unlabelled test titles; among the files built with this repository, external paper metadata is used only in experiments, in the deselected file `58546335`, in three observation uploads (`59131515`, `59478260`, `59750721`) and, through Package V2, in the blend of the final set (`59784272`); it was retrieved by DOI and, for Package V2, also by title. No test label or leaderboard feedback is used as a feature.
+- **Rule 7 disclosures (resources in §6.5).** TF-IDF, SVD, clusterings, the author graph, block positions and title embeddings use train + test metadata without labels, and Package V2 does the same for its TF-IDF, SVD, clusters and neighbour features; only the two rejected pre-training candidates of Appendix A also train on unlabelled test titles; among the files built with this repository, external paper metadata is used only in experiments, in the deselected file `58546335`, in three observation uploads (`59131515`, `59478260`, `59750721`) and, through Package V2, in the blend of the final set (`59784272`); it was retrieved by DOI and, for Package V2, also by title. No test label or leaderboard feedback is used as a feature.
 
 ### 5.2 Ablation Results (`reports/tables/validation_summary.csv`, Figure 3)
 
@@ -221,7 +222,7 @@ Test rows take their fold features from the whole training set, out-of-fold rows
 - **No asymmetry effect.** Averaging the test features over the five fold references instead changes the score by `−0.0001` on average, with both signs within every seed, so the default is kept.
 
 #### 5.2.5 Blend with a Teammate's Second Pipeline
-A team member built a second, independent solution ("Package V2"). It combines 27 models with learned weights: TF-IDF and metadata models, LightGBM / CatBoost / XGBoost on metadata, embeddings and abstracts, a multi-task MLP, and ten fine-tuned encoders (SPECTER2, SciBERT, bge-large, e5-large, UAE-large) on the title alone or with paper context. Unlike our own pipeline, it uses external metadata: abstracts, topics, keywords and authors from OpenAlex and Crossref (§6.5).
+A team member built a second, independent solution ("Package V2") while the members still had separate Kaggle entries. We received its code and predictions on 2026-12-12; the entries were merged into one team on 2026-12-13. It combines 27 models with learned weights: TF-IDF and metadata models, LightGBM / CatBoost / XGBoost on metadata, embeddings and abstracts, a multi-task MLP, and ten fine-tuned encoders (SPECTER2, SciBERT, bge-large, e5-large, UAE-large) on the title alone or with paper context. Unlike our own pipeline, it uses external metadata: abstracts, topics, keywords and authors from OpenAlex and Crossref (§6.5).
 
 - **One candidate, one formula.** Before the blend or any retrained model had an out-of-fold score, we fixed the formula (mean of the percentile ranks of AVG3 and Package V2; number of kept papers = mean of the two) and the rule: at least `+0.005` over AVG3 on 500 paired 298-paper draws at each of the seeds 42 / 43 / 44. It is the 61st configuration measured on the pool and was scored once. The details of the retraining were added to the rule after the Public score of the earlier upload (see below) was known; the formula and the threshold were not changed.
 - **Retraining.** The original code picks the best epoch and the tree count on the fold it is scored on, which makes its out-of-fold scores optimistic. We retrained all 27 models with the same folds, seeds and hyperparameters, but with the last epoch for neural models and with tree counts chosen on 20% of the fold's training rows. Package V2 then scores `0.6265` on the split simulation, against `0.6293` reported by its author; the hardware and numeric precision also differ, so the gap is not due to the epoch choice alone.
@@ -310,7 +311,7 @@ A TF-IDF probe trained on one venue is worse on it than one trained on all venue
 9. **Fine-tuned block (opt-in, §5.2.1):** its predictions are read from a cache built outside the project environment; fine-tuning on the GPU is not bit-reproducible, so a rebuilt cache differs slightly from the committed one, and test rows average 25 fine-tuned models where out-of-fold rows average 5 — an asymmetry the cross-validation cannot see and no pseudo-test has measured yet.
 
 ### 5.5 Submission Record
-Exact copies are in `reports/submissions/`; the configurations, expected SHA-256 and commands of the final set and v4 are in README §4. Those of the other files are in README §5 at the git tag `archive/full-experiments`.
+Exact copies of the final set and v4 are in `reports/submissions/`; their configurations, expected SHA-256 and commands are in README §4. The other files of this table, with their configurations, are at the git tag `archive/full-experiments` (README §5 there).
 
 | File | Kaggle submission · date | Public | Status |
 | :--- | :--- | :---: | :--- |
@@ -365,7 +366,7 @@ The submitted queue drops `44%` of the catalog. Relevance along the queue rises 
 
 **Models used only in experiments** (Appendix A, which also tried `BAAI/bge-large-en-v1.5`, listed below): [`thenlper/gte-large`](https://huggingface.co/thenlper/gte-large) and `gte-small` (Li et al., 2023), `intfloat/e5-small-v2`, `all-MiniLM-L12-v2`, [`Qwen3-Embedding`](https://huggingface.co/Qwen/Qwen3-Embedding-4B) 0.6B and 4B (Zhang et al., 2025, [arXiv:2506.05176](https://arxiv.org/abs/2506.05176); Apache-2.0), and [`TabPFN v2`](https://huggingface.co/Prior-Labs/TabPFN-v2-clf) (Hollmann et al., Nature 637, 2025).
 
-**Models used in Package V2**, and through it in the blend of the final set (§5.2.5): [`allenai/specter2_base`](https://huggingface.co/allenai/specter2_base) (commit `3447645`, Apache-2.0), [`allenai/scibert_scivocab_uncased`](https://huggingface.co/allenai/scibert_scivocab_uncased) (commit `24f92d3`; its model card states no licence), [`WhereIsAI/UAE-Large-V1`](https://huggingface.co/WhereIsAI/UAE-Large-V1) (commit `9c9b2c9`, MIT), `BAAI/bge-large-en-v1.5` (commit `d4aa690`, MIT) and `intfloat/e5-large-v2` (commit `f169b11`, MIT).
+**Models used in Package V2**, and through it in the blend of the final set (§5.2.5): [`allenai/specter2_base`](https://huggingface.co/allenai/specter2_base) (commit `3447645`, Apache-2.0), [`allenai/scibert_scivocab_uncased`](https://huggingface.co/allenai/scibert_scivocab_uncased) (commit `24f92d3`; its model card states no licence, the authors' [code repository](https://github.com/allenai/scibert) is Apache-2.0), [`WhereIsAI/UAE-Large-V1`](https://huggingface.co/WhereIsAI/UAE-Large-V1) (commit `9c9b2c9`, MIT), `BAAI/bge-large-en-v1.5` (commit `d4aa690`, MIT) and `intfloat/e5-large-v2` (commit `f169b11`, MIT).
 
 **External data.** Used in experiments, in the deselected file `58546335` and in the observation uploads `59131515` and `59478260` (R50, abstracts as encoder input): abstracts, TLDRs, fields of study, topics and SPECTER2 vectors (Singh et al., 2023) retrieved by DOI on 2026-11-19 from the [Semantic Scholar Academic Graph](https://api.semanticscholar.org/api-docs/graph) (Kinney et al., 2023), [OpenAlex](https://docs.openalex.org) (Priem et al., 2022; CC0) and [Crossref](https://api.crossref.org); paper titles of the [DBLP](https://dblp.org) XML dump for unlabelled pre-training. For this data only DOIs or paper ids were sent, no titles or labels. Used in the blend of the final set (`59784272`) and in `59750721`: Package V2 retrieved its own metadata from OpenAlex and Crossref; papers not matched by DOI in OpenAlex were looked up in Crossref by title, so their titles were sent, but no labels.
 

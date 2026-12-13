@@ -35,7 +35,6 @@ def test_main_writes_a_valid_submission_and_report_artifacts(
     ):
         monkeypatch.setattr(module, name, str(out))
     monkeypatch.setattr(stacking, "EXTRA_BLOCKS", [])
-    monkeypatch.setattr(stacking, "KEEP_OVERRIDE", None)
     monkeypatch.setattr(stacking, "ANALYSIS", analysis)
     all_groups = training.feature_groups([])
     monkeypatch.setattr(stacking, "feature_groups", lambda *_: {k: all_groups[k] for k in KEPT})
@@ -109,7 +108,6 @@ def test_finetuned_block_switch_adds_the_block_to_the_meta_matrix(
     ):
         monkeypatch.setattr(module, name, str(out))
     monkeypatch.setattr(stacking, "EXTRA_BLOCKS", [])
-    monkeypatch.setattr(stacking, "KEEP_OVERRIDE", None)
     monkeypatch.setattr(stacking, "ANALYSIS", True)
     monkeypatch.setattr(stacking, "FT_KEYS", ["toy_ft"])
     kept = ("extra:toy_ft", "static")
@@ -144,7 +142,6 @@ def test_partner_blend_switch_is_off_by_default_and_rewrites_the_submission_when
     ):
         monkeypatch.setattr(module, name, str(out))
     monkeypatch.setattr(stacking, "EXTRA_BLOCKS", [])
-    monkeypatch.setattr(stacking, "KEEP_OVERRIDE", None)
     monkeypatch.setattr(stacking, "ANALYSIS", False)
     monkeypatch.setattr(stacking, "PARTNER_BLEND", "toy")
     calls = []

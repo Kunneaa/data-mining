@@ -15,7 +15,6 @@ from paper_priority.modules.evaluation import (
     select_cutoff,
     shifted_gain,
 )
-from paper_priority.shared.config import KEEP_OVERRIDE
 from paper_priority.shared.logger import get_logger
 
 log = get_logger(__name__)
@@ -60,7 +59,7 @@ class PoolEval:
 def calibrate(
     full: pd.DataFrame, pool_idx: np.ndarray, is_fm_val: np.ndarray, ens: Pair
 ) -> tuple[PoolEval, dict[str, tuple]]:
-    """Chọn (beta, keep) trên pool (lưới + mô phỏng split 298), áp PAPER_PRIORITY_KEEP nếu có; trả
+    """Chọn (beta, keep) trên pool (lưới + mô phỏng split 298); trả
     pool kèm ngưỡng và các số cho log: nested cũ, điểm cả pool, TB ± std split 298."""
     y_val = full.loc[pool_idx, "Label"].values
     val_ids = full.loc[pool_idx, "id"].values
@@ -71,8 +70,6 @@ def calibrate(
     full_score = compute_competition_metric(
         y_val, cutoff_priority(g_val, w_val, is_fm_val, beta, keep), val_ids
     )
-    # PAPER_PRIORITY_KEEP: beta giữ như đã hiệu chỉnh, chỉ thay tỷ lệ giữ
-    keep = KEEP_OVERRIDE if KEEP_OVERRIDE is not None else keep
     scores = {"nested": nested, "full": full_score, "sim": (sim_mean, sim_std)}
     return PoolEval(y_val, val_ids, is_fm_val, beta, keep), scores
 
@@ -84,10 +81,7 @@ def log_scores(scores: dict[str, tuple], pool: PoolEval, elapsed: float) -> None
     log.info("=" * 72)
     log.info(f"Streamlined Data Mining Pipeline (v4) finished in {elapsed:.2f}s")
     log.info(f"Nested 5-Fold Cutoff CV Score (id>=713): {n_s:.4f} (Q={n_q:.4f}, R={n_r:.4f})")
-    log.info(
-        f"Calibrated Private-Target Config: beta={pool.beta}, keep_ratio={pool.keep:.2f}"
-        + (" (keep from PAPER_PRIORITY_KEEP)" if KEEP_OVERRIDE is not None else "")
-    )
+    log.info(f"Calibrated Private-Target Config: beta={pool.beta}, keep_ratio={pool.keep:.2f}")
     log.info(
         f"Full Val Score={f_s:.4f} (Q={f_q:.4f}, R={f_r:.4f}) | Private-298 Sim={sim_m:.4f} ± {sim_std:.4f}"
     )

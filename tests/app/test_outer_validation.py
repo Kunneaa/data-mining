@@ -19,7 +19,6 @@ def _run(source, caches, out, *args, ft_block=""):
         PAPER_PRIORITY_DATA_DIR=str(source),
         PAPER_PRIORITY_EXTRA_BLOCKS="e5_large_t",
         PAPER_PRIORITY_FT_BLOCK=ft_block,
-        PAPER_PRIORITY_KEEP="",
         PAPER_PRIORITY_SEED="42",
         OPENBLAS_NUM_THREADS="1",
         OMP_NUM_THREADS="1",
@@ -175,7 +174,6 @@ def test_rerun_after_failed_pipeline_keeps_earlier_logs(tmp_path, monkeypatch):
         return subprocess.CompletedProcess(cmd, 0)
 
     monkeypatch.setattr(module.subprocess, "run", fake_run)
-    monkeypatch.setattr(module, "KEEP_OVERRIDE", None)
     assert module._predict(out) == (0.25, 0.56)
     assert (out / "pipeline.failed-1.log").read_text() == "first attempt failed\n"
     assert (out / "pipeline.failed-2.log").read_text() == "second attempt failed\n"

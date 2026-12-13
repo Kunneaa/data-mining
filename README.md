@@ -4,6 +4,7 @@ Reproducible Data Mining pipeline for the private Kaggle competition **Assignmen
 
 ```bash
 uv sync
+mkdir -p data/raw
 # put train.csv, Test_fixed.csv and Submission.csv from the competition Data tab into data/raw/
 PAPER_PRIORITY_REPORTS_DIR=$(mktemp -d) uv run --env-file configs/e5-avg3.env paper_priority
 shasum -a 256 artifacts/submission.csv   # d1b70e2c… (§4)
@@ -74,14 +75,13 @@ shasum -a 256 artifacts/submission.csv
 | `configs/<name>.env` | File in `reports/submissions/` | Kaggle submission | Public | Expected `sha256` |
 |---|---|---|---:|---|
 | `e5-bgeft` (F) | `2026-11-25-e5-bgeft-keep058.csv` | `58870182`, **final set** | 0.66474 | `320979c8f5ad64d2410102ebf994d9b13d30debac4526d17fc271eb3bc02b8ff` |
-| `e5-bgeft-keep064` (F, wider cutoff) | `2026-11-25-e5-bgeft-keep064.csv` | `58878143`, selected until 2026-12-13 | 0.66452 | `53092dc4355f68479bd63815225c76dfdee300f4d12222f3da43d9f66557048b` |
 | `e5-avg3` (AVG3) | `2026-12-03-f-avg3-s42.csv` | `59323710`, **final set** | 0.66310 | `d1b70e2c9e8fb602008ae47eae4af1a56f618487f106a083df1e77b0d2085c3d` |
 | `blend-avg3-pkgv2` (AVG3 + Package V2, REPORT §5.2.5) | `2026-12-13-blend-avg3-pkgv2-s42.csv` | `59784272`, **final set** | 0.67286 | `2a7def3d636bdbc31b2dd75cd2040012acbf8552e3c712a474b91a766edce9d6` |
 | `v4` (all defaults) | `2026-11-18-v4-keep056.csv` | `58539814`, baseline of the report | 0.65318 | `83492dcdb23729b5271d4e8e6dcd1954fe311110521143a6cdd04a414490e558` |
 
 - `uv run paper_priority` without a configuration runs v4 and rewrites the tracked `reports/tables/` and `reports/figures/`, which document v4. The other configurations should write to a temporary `PAPER_PRIORITY_REPORTS_DIR`, as above.
 - Do not change `PAPER_PRIORITY_ARTIFACTS_DIR`: the committed caches are read from `artifacts/`.
-- The other CSVs in `reports/submissions/` are earlier or observation-only uploads, kept unchanged. Four of them have a configuration at the tag `archive/full-experiments` (`e5ext-keep056`, `e5-qwen4b-tuned`, `e5large-keep056`, `e5large-keep060`); the six files of 2026-11-29 have none. Kaggle identifiers are in REPORT §5.5 and [`docs/public-observations.md`](docs/public-observations.md).
+- Every other file we uploaded from this repository was dropped from the final set or never entered it. The CSVs of those uploaded up to 2026-11-30, with the configurations that rebuild five of them, are at the git tag `archive/full-experiments`. Kaggle identifiers are in REPORT §5.5 and [`docs/public-observations.md`](docs/public-observations.md).
 
 **Switches.** All are off by default; the configurations combine them.
 
@@ -89,7 +89,6 @@ shasum -a 256 artifacts/submission.csv
 |---|---|
 | `PAPER_PRIORITY_EXTRA_BLOCKS=e5_large_t` | adds a 13-column Level-1 + k-NN block on e5-large title embeddings |
 | `PAPER_PRIORITY_FT_BLOCK=<key>` | adds four out-of-fold `P(y>k)` columns of a title encoder fine-tuned inside each fold, read from `artifacts/title_ft_<key>_s<seed>.npz` |
-| `PAPER_PRIORITY_KEEP=<ratio>` | fixes the share of recommended papers instead of calibrating it |
 | `PAPER_PRIORITY_PARTNER_BLEND=pkg_v2` | averages the final ranks with those of Package V2, a teammate's 27-model pipeline, read from `artifacts/pkg_v2_preds.npz` |
 | `PAPER_PRIORITY_ANALYSIS=1` | adds the nested cutoff check, the group ablation and the out-of-fold tables; the submission is unchanged (about 20 min) |
 | `PAPER_PRIORITY_COMPARE_ONLY=1` | with analysis on, skips the group ablation |
@@ -157,7 +156,7 @@ Checks: `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, 
 | [`intfloat/e5-large-v2`](https://huggingface.co/intfloat/e5-large-v2) | MIT | the final set, frozen (`artifacts/title_emb_e5_large_t.npz`) |
 | `BAAI/bge-small-en-v1.5` | MIT | F, fine-tuned inside each fold |
 | [`BAAI/bge-base-en-v1.5`](https://huggingface.co/BAAI/bge-base-en-v1.5), [`microsoft/deberta-v3-base`](https://huggingface.co/microsoft/deberta-v3-base) | MIT | AVG3, fine-tuned inside each fold |
-| [`allenai/specter2_base`](https://huggingface.co/allenai/specter2_base) (Apache-2.0), [`allenai/scibert_scivocab_uncased`](https://huggingface.co/allenai/scibert_scivocab_uncased) (none stated), `BAAI/bge-large-en-v1.5`, `intfloat/e5-large-v2`, [`WhereIsAI/UAE-Large-V1`](https://huggingface.co/WhereIsAI/UAE-Large-V1) (MIT) | see left | Package V2 in the blend, fine-tuned inside each fold |
+| [`allenai/specter2_base`](https://huggingface.co/allenai/specter2_base) (Apache-2.0), [`allenai/scibert_scivocab_uncased`](https://huggingface.co/allenai/scibert_scivocab_uncased) (none on the model card; code repository Apache-2.0), `BAAI/bge-large-en-v1.5`, `intfloat/e5-large-v2`, [`WhereIsAI/UAE-Large-V1`](https://huggingface.co/WhereIsAI/UAE-Large-V1) (MIT) | see left | Package V2 in the blend, fine-tuned inside each fold |
 
 **External metadata.** Only the blend uses it: abstracts, topics, keywords and authors from OpenAlex and Crossref, matched by DOI or title (REPORT §6.5).
 

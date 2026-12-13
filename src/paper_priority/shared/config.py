@@ -21,9 +21,6 @@ class Settings(BaseSettings):
     # Các công tắc dưới đây đều tắt ở bài nộp mặc định v4; tổ hợp của từng file nộp: configs/*.env.
     # khối embedding bổ sung, cách nhau bằng dấu phẩy (khoá trong featurize.extra_embeddings)
     extra_blocks: str = ""
-    # tỷ lệ giữ (priority > 0) cố định, vd "0.60"; rỗng = tỷ lệ đã hiệu chỉnh. beta vẫn lấy từ bước
-    # hiệu chỉnh (REPORT §5.2.2)
-    keep: str = ""
     # khoá của khối dự đoán từ encoder tiêu đề fine-tune trong từng fold, vd "bge_small_ft": đọc cache
     # artifacts/title_ft_<khoá>_s<seed>.npz (scripts/build_ft_title_oof.py); rỗng = không dùng
     ft_block: str = ""
@@ -54,6 +51,3 @@ FT_BLOCK = _settings.ft_block.strip()
 PARTNER_BLEND = _settings.partner_blend.strip()
 ANALYSIS = _settings.analysis
 COMPARE_ONLY = _settings.compare_only
-KEEP_OVERRIDE = float(_settings.keep) if _settings.keep.strip() else None
-if KEEP_OVERRIDE is not None and not 0.0 < KEEP_OVERRIDE <= 1.0:
-    raise ValueError(f"PAPER_PRIORITY_KEEP must be in (0, 1], got {_settings.keep!r}")

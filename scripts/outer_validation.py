@@ -36,7 +36,6 @@ from paper_priority.shared.config import (
     DATA_DIR,
     EXTRA_BLOCKS,
     FT_BLOCK,
-    KEEP_OVERRIDE,
     SEED,
 )
 
@@ -271,7 +270,7 @@ def _predict(out: Path) -> tuple[float, float]:
     if match is None:
         raise RuntimeError(f"Could not read the calibrated cutoff; see {log}")
     beta, keep = map(float, match.groups())
-    return beta, keep if KEEP_OVERRIDE is None else KEEP_OVERRIDE
+    return beta, keep
 
 
 def _paired_splits(

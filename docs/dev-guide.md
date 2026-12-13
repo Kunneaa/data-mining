@@ -28,7 +28,7 @@ uv run pytest                             # test (gate: --cov --cov-fail-under=9
 uv run ruff check . && uv run ruff format --check .
 uv run lint-imports                       # luật kiến trúc
 uv run python scripts/check_structure.py  # luật cấu trúc (đọc .devvault.toml)
-GOLDEN_RAW=$HOME/Backups/data-mining/golden-raw bash tests/golden/run_goldens.sh . "${TMPDIR:-/tmp}/data-mining-golden" check   # golden 5 cấu hình (v4, F, F keep 0.64, AVG3, bản trộn), KHOP/LECH
+GOLDEN_RAW=$HOME/Backups/data-mining/golden-raw bash tests/golden/run_goldens.sh . "${TMPDIR:-/tmp}/data-mining-golden" check   # golden 4 cấu hình (v4, F, AVG3, bản trộn), KHOP/LECH
 uvx --with six kaggle competitions submissions assignment-data-mining-261   # bài đã nộp + điểm Public
 uvx --with six kaggle competitions submit assignment-data-mining-261 -f <file.csv> -m "<mô tả>" --wait   # nộp, chờ điểm
 ```
@@ -36,7 +36,7 @@ uvx --with six kaggle competitions submit assignment-data-mining-261 -f <file.cs
 
 ## Luật riêng của dự án
 - `data/raw/` chỉ đọc (DS-01). Output: `artifacts/submission.csv`, `reports/tables/`, `reports/figures/`.
-- `reports/submissions/` lưu NGUYÊN file đã nộp Kaggle (Rules §5): không ghi đè, không định dạng lại.
+- `reports/submissions/` lưu NGUYÊN file đã nộp của bộ final và v4 (Rules §5): không ghi đè, không định dạng lại. File nộp khác nằm ở tag `archive/full-experiments`.
 - **Mô hình đóng băng từ 2026-11-24**: không thí nghiệm train mới trừ khi người dùng yêu cầu. Không đổi hành vi mặc định hay của cấu hình trong `configs/`: golden của mọi cấu hình (`tests/golden/`, cấu hình ở README §4) phải khớp; thay đổi ảnh hưởng dự đoán phải là công tắc opt-in.
 - Đổi gì ảnh hưởng dự đoán → đo bằng 3×5 CV trên `id >= 713` + mô phỏng split 298, so theo fold bằng t-test hiệu chỉnh (`PAPER_PRIORITY_ANALYSIS`, `scripts/compare_runs.py`); thay đổi chỉ chạm hàng test → `scripts/pseudo_test.py`. Ghi số vào REPORT.
 - Chống overfit pool (pool `id >= 713` đã qua nhiều cấu hình; quy tắc từ 2026-11-25, vault ADR-0009):
