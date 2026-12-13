@@ -4,9 +4,6 @@ Chạy từ gốc repo, ví dụ:
   PAPER_PRIORITY_EXTRA_BLOCKS=e5_large_t uv run python scripts/outer_validation.py --output /tmp/e5-check
 
 Chạy lại với --holdout-ids /tmp/e5-check/holdout_ids.csv để dùng đúng các bài đó.
-Dùng --early-only để giữ riêng toàn bộ bài id < 713 thay cho holdout phân tầng trên pool.
-Dùng --train-fraction F (learning curve) để chỉ giữ tỉ lệ F của phần train sau khi tách holdout,
-lấy mẫu phân tầng venue × nhãn với seed 0; holdout không đổi và mẫu lồng nhau giữa các mức F.
 Với khối fine-tune, chạy --prepare-only rồi dựng cache bằng build_ft_title_oof.py
 với PAPER_PRIORITY_DATA_DIR=<output>/data/raw và PAPER_PRIORITY_ARTIFACTS_DIR=<output>/artifacts.
 Sau đó chạy lại lệnh ban đầu. Cache phải được huấn luyện trên chính train.csv đã lọc.
@@ -62,11 +59,6 @@ def _split_papers(
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     if papers["id"].duplicated().any() or papers["id"].isna().any():
         raise ValueError("train.csv must have unique, non-missing IDs")
-    if args.early_only:
-        early = papers["id"] < TARGET_MIN_ID
-        if not early.any() or early.all():
-            raise ValueError("Early holdout requires both early papers and target-pool papers")
-        return papers.loc[~early], papers.loc[early]
     pool = papers[papers["id"] >= TARGET_MIN_ID]
     if args.holdout_ids is None:
         strat = pool["venue"] + "_" + pool["Label"].astype(int).astype(str)
@@ -86,22 +78,6 @@ def _split_papers(
             raise ValueError("Holdout IDs must be unique and present in the target pool")
     hide = papers["id"].isin(ids)
     return papers.loc[~hide], papers.loc[hide]
-
-
-def _subsample_train(train: pd.DataFrame, fraction: float) -> pd.DataFrame:
-    """Keep about `fraction` of every venue × label stratum, at least one row each.
-
-    One seed-0 permutation ranks rows inside each stratum, so a smaller fraction keeps
-    a subset of the rows a larger one keeps.
-    """
-    if fraction == 1.0:
-        return train
-    strat = train["venue"] + "_" + train["Label"].astype(int).astype(str)
-    order = np.random.default_rng(0).permutation(len(train))
-    rank = pd.Series(order, index=train.index).groupby(strat).rank(method="first") - 1
-    size = strat.map(strat.value_counts())
-    keep = np.maximum(1, np.floor(size * fraction + 0.5))
-    return train.loc[rank < keep]
 
 
 def _stage_inputs(raw: Path, train: pd.DataFrame, holdout: pd.DataFrame) -> None:
@@ -184,7 +160,6 @@ def _prepare(out: Path, args: argparse.Namespace) -> tuple[pd.DataFrame, np.ndar
     source = (Path(DATA_DIR) / "train.csv").read_bytes()
     papers = pd.read_csv(BytesIO(source)).sort_values("id").reset_index(drop=True)
     train, holdout = _split_papers(papers, args)
-    train = _subsample_train(train, args.train_fraction)
     # Rows the pipeline (and a fine-tune cache built on the staged files) sees, sorted by id.
     ids = np.sort(np.concatenate([train["id"].to_numpy(), holdout["id"].to_numpy()]))
     prepared = out / "prepared.json"
@@ -193,11 +168,8 @@ def _prepare(out: Path, args: argparse.Namespace) -> tuple[pd.DataFrame, np.ndar
         "train_target_sha256": _train_target_sha256(train),
         "source_sha256": _sha256(source),
         "split_seed": args.split_seed,
-        "cohort": "early" if args.early_only else "pool",
         "extra_blocks": EXTRA_BLOCKS,
     }
-    if args.train_fraction != 1.0:
-        provenance.update(train_fraction=args.train_fraction, n_train=len(train))
     if prepared.exists():
         existing = json.loads(prepared.read_text())
         for path, digest in existing.pop("staged_sha256").items():
@@ -245,7 +217,6 @@ def _predict(out: Path) -> tuple[float, float]:
         PAPER_PRIORITY_REPORTS_DIR=str(out / "reports"),
         PAPER_PRIORITY_LOG_LEVEL="INFO",
         PAPER_PRIORITY_ANALYSIS="false",
-        PAPER_PRIORITY_COMPARE_ONLY="false",
         PYTHONHASHSEED="0",
         MPLBACKEND="Agg",
     )
@@ -318,26 +289,14 @@ def main() -> None:
     ap.add_argument("--output", type=Path, required=True)
     ap.add_argument("--split-seed", type=int, default=42)
     ap.add_argument("--holdout-size", type=int, default=596)
-    cohorts = ap.add_mutually_exclusive_group()
-    cohorts.add_argument("--holdout-ids", type=Path)
-    cohorts.add_argument(
-        "--early-only", action="store_true", help="hold out every paper with id < 713"
-    )
+    ap.add_argument("--holdout-ids", type=Path)
     ap.add_argument("--sample-size", type=int, default=298)
     ap.add_argument("--n-samples", type=int, default=200)
-    ap.add_argument(
-        "--train-fraction",
-        type=float,
-        default=1.0,
-        help="keep this share of the training rows (stratified, seed 0) for a learning curve",
-    )
     ap.add_argument("--ft-cache", type=Path)
     ap.add_argument("--prepare-only", action="store_true")
     args = ap.parse_args()
     if args.n_samples < 1 or args.sample_size < 1:
         ap.error("--n-samples and --sample-size must be positive")
-    if not 0 < args.train_fraction <= 1:
-        ap.error("--train-fraction must be in (0, 1]")
     out = args.output.resolve()
     try:
         holdout, ids, provenance = _prepare(out, args)

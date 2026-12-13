@@ -79,7 +79,7 @@ def log_scores(scores: dict[str, tuple], pool: PoolEval, elapsed: float) -> None
     f_s, f_q, f_r = scores["full"]
     sim_m, sim_std = scores["sim"]
     log.info("=" * 72)
-    log.info(f"Streamlined Data Mining Pipeline (v4) finished in {elapsed:.2f}s")
+    log.info(f"Pipeline finished in {elapsed:.2f}s")
     log.info(f"Nested 5-Fold Cutoff CV Score (id>=713): {n_s:.4f} (Q={n_q:.4f}, R={n_r:.4f})")
     log.info(f"Calibrated Private-Target Config: beta={pool.beta}, keep_ratio={pool.keep:.2f}")
     log.info(

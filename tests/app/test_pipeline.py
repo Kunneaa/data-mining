@@ -64,10 +64,6 @@ def test_main_writes_a_valid_submission_and_report_artifacts(
             "id", "pred_gain", "pred_worth", "sel_score", "is_frontmatter", "kept"
         ]  # fmt: skip
         assert (oof["id"] >= TARGET_MIN_ID).all() and 0 < oof["kept"].sum() < len(oof)
-        early = pd.read_csv(out / "oof_early.csv")  # bài train ngoài pool: 700, 702, …, 712
-        assert early.columns.tolist() == ["id", "pred_gain", "pred_worth"]
-        assert early["id"].tolist() == list(range(700, TARGET_MIN_ID, 2))
-        assert len(early) + len(oof) == 80 and early["pred_worth"].between(0, 1).all()
         meta = json.loads((out / "analysis_meta.json").read_text())
         assert {"beta", "keep", "nested_procedure", "nested_choices"} <= set(meta)
     else:

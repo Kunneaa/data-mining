@@ -92,33 +92,6 @@ def test_fixed_outer_fold_predictions_and_cutoff_ignore_held_out_labels(toy_raw_
     assert not np.array_equal(before["score"], after["score"])
 
 
-def test_scored_holdout_can_be_read_by_the_set_comparison(toy_raw_dir, tmp_path):
-    caches, out = tmp_path / "source-cache", tmp_path / "outer"
-    _make_caches(caches, pd.read_csv(toy_raw_dir / "train.csv"))
-    done = _run(toy_raw_dir, caches, out)
-    assert done.returncode == 0, done.stderr
-    compared = subprocess.run(
-        [
-            sys.executable,
-            str(PUT.with_name("compare_holdout_sets.py")),
-            "--run",
-            f"e5={out}",
-            "--baseline",
-            "e5",
-            "--current",
-            "e5",
-            "--source-train",
-            str(toy_raw_dir / "train.csv"),
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert compared.returncode == 0, compared.stderr
-    config = json.loads(compared.stdout)["member_configs"]["e5"]
-    assert config["extra_blocks"] == ["e5_large_t"]
-
-
 def test_preparation_can_resume_and_rejects_wrong_finetune_fingerprint(toy_raw_dir, tmp_path):
     caches = tmp_path / "source-cache"
     papers = pd.read_csv(toy_raw_dir / "train.csv")
@@ -140,22 +113,20 @@ def test_preparation_can_resume_and_rejects_wrong_finetune_fingerprint(toy_raw_d
     assert not (out / "pipeline.log").exists()
 
 
-def test_preparation_can_retry_after_missing_cache_and_hold_out_all_early_rows(
-    toy_raw_dir, tmp_path
-):
+def test_preparation_can_retry_after_missing_cache(toy_raw_dir, tmp_path):
     caches = tmp_path / "source-cache"
     out = tmp_path / "outer"
-    missing = _run(toy_raw_dir, caches, out, "--prepare-only", "--early-only")
+    missing = _run(toy_raw_dir, caches, out, "--prepare-only")
     assert missing.returncode != 0
     assert "Required reference embedding cache missing" in missing.stderr
     assert not list(out.iterdir())
     papers = pd.read_csv(toy_raw_dir / "train.csv")
     _make_caches(caches, papers)
-    done = _run(toy_raw_dir, caches, out, "--prepare-only", "--early-only")
+    done = _run(toy_raw_dir, caches, out, "--prepare-only")
     assert done.returncode == 0, done.stderr
-    assert json.loads((out / "prepared.json").read_text())["cohort"] == "early"
-    assert pd.read_csv(out / "holdout_ids.csv")["id"].tolist() == list(range(700, 713, 2))
-    assert (pd.read_csv(out / "data" / "raw" / "train.csv")["id"] >= 713).all()
+    held = pd.read_csv(out / "holdout_ids.csv")["id"]
+    assert (held >= 713).all()
+    assert not pd.read_csv(out / "data" / "raw" / "train.csv")["id"].isin(held).any()
 
 
 def test_rerun_after_failed_pipeline_keeps_earlier_logs(tmp_path, monkeypatch):
@@ -178,48 +149,3 @@ def test_rerun_after_failed_pipeline_keeps_earlier_logs(tmp_path, monkeypatch):
     assert (out / "pipeline.failed-1.log").read_text() == "first attempt failed\n"
     assert (out / "pipeline.failed-2.log").read_text() == "second attempt failed\n"
     assert "beta=0.25" in (out / "pipeline.log").read_text()
-
-
-def test_train_fraction_keeps_holdout_and_nested_stratified_training_subset(toy_raw_dir, tmp_path):
-    papers = pd.read_csv(toy_raw_dir / "train.csv")
-    caches = tmp_path / "source-cache"
-    _make_caches(caches, papers)
-    full = tmp_path / "full"
-    assert _run(toy_raw_dir, caches, full, "--prepare-only").returncode == 0
-    held = full / "holdout_ids.csv"
-    staged = {}
-    for fraction in ("0.5", "0.7"):
-        out = tmp_path / fraction
-        args = ["--holdout-ids", str(held), "--train-fraction", fraction]
-        done = _run(toy_raw_dir, caches, out, *args, *(["--prepare-only"] * (fraction == "0.7")))
-        assert done.returncode == 0, done.stderr
-        assert (out / "holdout_ids.csv").read_bytes() == held.read_bytes()
-        staged[fraction] = pd.read_csv(out / "data" / "raw" / "train.csv")
-        prepared = json.loads((out / "prepared.json").read_text())
-        assert prepared["train_fraction"] == float(fraction)
-        assert prepared["n_train"] == len(staged[fraction])
-        rows = np.sort(np.append(staged[fraction]["id"], pd.read_csv(held)["id"]))
-        with np.load(out / "artifacts" / "title_embeddings_cache.npz") as cache:
-            np.testing.assert_array_equal(cache["ids"], rows)
-    remaining = pd.read_csv(full / "data" / "raw" / "train.csv")
-    strata = ["venue", "Label"]
-    expected = np.maximum(1, np.floor(remaining.groupby(strata).size() * 0.5 + 0.5))
-    pd.testing.assert_series_equal(
-        staged["0.5"].groupby(strata).size(), expected.astype(int), check_names=False
-    )
-    assert staged["0.5"]["id"].isin(staged["0.7"]["id"]).all()
-    assert staged["0.7"]["id"].isin(remaining["id"]).all()
-    assert len(staged["0.5"]) < len(staged["0.7"]) < len(remaining)
-    metrics = json.loads((tmp_path / "0.5" / "holdout_metrics.json").read_text())
-    assert metrics["n_holdout"] == 20 and metrics["train_fraction"] == 0.5
-    for other in ([], ["--train-fraction", "0.5"]):
-        mixed = _run(toy_raw_dir, caches, tmp_path / "0.7", "--holdout-ids", str(held), *other)
-        assert mixed.returncode != 0
-        assert "Prepared cohort or embedding configuration differs" in mixed.stderr
-    whole = tmp_path / "whole"
-    args = ["--holdout-ids", str(held), "--train-fraction", "1", "--prepare-only"]
-    assert _run(toy_raw_dir, caches, whole, *args).returncode == 0
-    assert (whole / "prepared.json").read_bytes() == (full / "prepared.json").read_bytes()
-    invalid = _run(toy_raw_dir, caches, tmp_path / "bad", "--train-fraction", "0")
-    assert invalid.returncode != 0
-    assert "--train-fraction must be in (0, 1]" in invalid.stderr

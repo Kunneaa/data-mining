@@ -1,8 +1,5 @@
 """Ablation bỏ từng nhóm đặc trưng ở Level-2 (PAPER_PRIORITY_ANALYSIS)."""
 
-import json
-from hashlib import sha256
-
 import numpy as np
 import pandas as pd
 import pytest
@@ -14,7 +11,6 @@ from paper_priority.modules.training import (
     FT_BLOCK_DIM,
     AblationSetup,
     RepeatMeta,
-    ablation,
     feature_groups,
     run_group_ablation,
 )
@@ -87,43 +83,3 @@ def test_rejects_groups_that_point_outside_the_meta_matrix() -> None:
     setup = AblationSetup(full, np.arange(n), np.arange(n), 3, np.zeros(n), (0.5, 0.6))
     with pytest.raises(ValueError, match="outside the 3-column meta matrix"):
         run_group_ablation(setup, [rep], {"static": np.array([2, 3])})
-
-
-def test_compare_only_keeps_full_model_results_and_fold_identities(tmp_path, monkeypatch) -> None:
-    rng = np.random.default_rng(16)
-    n = 60
-    labels = np.tile([1.0, 2.0, 4.0], n // 3)
-    full = pd.DataFrame({"id": 700 + np.arange(n), "Label": labels, "venue": "kr"})
-    train = np.arange(n)
-    pool = np.arange(13, n)
-    x_meta = np.column_stack([labels, rng.normal(size=n)])
-    folds = list(StratifiedKFold(3, shuffle=True, random_state=42).split(train, labels))
-    reps = [RepeatMeta(x_meta, np.zeros(n), np.zeros(n), folds)]
-    setup = AblationSetup(full, train, pool, 2, np.zeros(n), (0.5, 0.6))
-    groups = {"signal": np.array([0])}
-    ens = (labels / 5, labels / 5)
-    monkeypatch.setattr(
-        ablation, "run_nested_cutoff_procedure", lambda *args: (0.6, 0.6, 0.6, 0.6, 0.01, [])
-    )
-
-    monkeypatch.setattr(ablation, "COMPARE_ONLY", False)
-    ablation.run_analysis(setup, reps, ens, groups, str(tmp_path))
-    names = ("analysis_meta.json", "oof_pool.csv", "oof_early.csv")
-    artifacts = {name: (tmp_path / name).read_bytes() for name in names}
-    expected = {
-        name: pd.read_csv(tmp_path / name).query("group == 'none'").reset_index(drop=True)
-        for name in ("ablation_groups.csv", "ablation_folds.csv")
-    }
-
-    monkeypatch.setattr(ablation, "COMPARE_ONLY", True)
-    ablation.run_analysis(setup, reps, ens, groups, str(tmp_path))
-    for name, table in expected.items():
-        pd.testing.assert_frame_equal(pd.read_csv(tmp_path / name), table)
-    assert artifacts == {name: (tmp_path / name).read_bytes() for name in names}
-
-    meta = json.loads(artifacts["analysis_meta.json"])
-    assert set(meta["fold_fingerprints"]) == {"0:0", "0:1", "0:2"}
-    ref, ev = folds[0]
-    rows = list(full[["id", "Label"]].itertuples(index=False, name=None))
-    split = ([rows[i] for i in ref], [rows[i] for i in ev], np.isin(ev, pool).tolist())
-    assert meta["fold_fingerprints"]["0:0"] == sha256(json.dumps(split).encode()).hexdigest()

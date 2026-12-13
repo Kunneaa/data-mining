@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     reports_dir: str = "reports"  # tables/ + figures/ dùng trong REPORT.md (được commit)
     artifacts_dir: str = "artifacts"  # submission.csv + cache embedding
     hf_hub_dir: str = "~/.cache/huggingface/hub"  # snapshot MiniLM-L6 / BGE-small khi chưa có cache
-    # Các công tắc dưới đây đều tắt ở bài nộp mặc định v4; tổ hợp của từng file nộp: configs/*.env.
+    # Các công tắc dưới đây đều tắt ở mô hình nền v4; tổ hợp của từng file nộp: configs/*.env.
     # khối embedding bổ sung, cách nhau bằng dấu phẩy (khoá trong featurize.extra_embeddings)
     extra_blocks: str = ""
     # khoá của khối dự đoán từ encoder tiêu đề fine-tune trong từng fold, vd "bge_small_ft": đọc cache
@@ -30,8 +30,6 @@ class Settings(BaseSettings):
     # True: chạy thêm phân tích đánh giá (ablation bỏ từng nhóm đặc trưng + t-test hiệu chỉnh, nested
     # đúng thủ tục chọn ngưỡng, OOF của pool) và ghi thêm bảng; bài nộp không đổi (REPORT §5.1–5.2)
     analysis: bool = False
-    # Khi analysis bật, chỉ xuất mô hình đủ cột cần cho compare_runs.py, bỏ các biến thể loại nhóm.
-    compare_only: bool = False
 
 
 @lru_cache
@@ -50,4 +48,3 @@ EXTRA_BLOCKS = [k.strip() for k in _settings.extra_blocks.split(",") if k.strip(
 FT_BLOCK = _settings.ft_block.strip()
 PARTNER_BLEND = _settings.partner_blend.strip()
 ANALYSIS = _settings.analysis
-COMPARE_ONLY = _settings.compare_only

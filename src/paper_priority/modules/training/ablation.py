@@ -5,14 +5,11 @@
   Nadeau–Bengio. Mỗi fold chấm phần pool id >= 713: AUC(y>1) và điểm cuộc thi với `keep` áp theo
   phân vị của fold (như trên Test.csv), cùng (beta, keep) đã hiệu chỉnh của mô hình đủ cột.
 - Nested đúng thủ tục chọn ngưỡng và OOF của pool (đầu vào của `scripts/subgroup_diagnostics.py`).
-- OOF của các bài train ngoài pool (id < 713): chúng không bao giờ được chấm hay dùng để chọn cấu hình, nên
-  là mẫu kiểm lặp độc lập với mọi quyết định trên pool (`scripts/early_rows_check.py`).
 """
 
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass
-from hashlib import sha256
 from pathlib import Path
 
 import numpy as np
@@ -27,7 +24,7 @@ from paper_priority.modules.evaluation import (
     run_nested_cutoff_procedure,
 )
 from paper_priority.modules.featurize import CROSS_FEATURE_NAMES
-from paper_priority.shared.config import COMPARE_ONLY, SEED
+from paper_priority.shared.config import SEED
 from paper_priority.shared.logger import get_logger
 
 from .embedding_blocks import BLOCK_DIM
@@ -190,19 +187,6 @@ def run_group_ablation(
     return summary.round(4), folds_df.round(4)
 
 
-def _fold_fingerprints(setup: AblationSetup, reps: list[RepeatMeta]) -> dict[str, str]:
-    """Nhận diện từng fold theo id, nhãn, thứ tự hàng và phần đánh giá thuộc pool."""
-    train = setup.full.iloc[setup.train_idx]
-    rows = list(zip(train["id"].to_list(), train["Label"].to_list(), strict=True))
-    in_pool = np.isin(setup.train_idx, setup.pool_idx)
-    fingerprints = {}
-    for r, rep in enumerate(reps):
-        for f, (ref, ev) in enumerate(rep.folds):
-            split = ([rows[i] for i in ref], [rows[i] for i in ev], in_pool[ev].tolist())
-            fingerprints[f"{r}:{f}"] = sha256(json.dumps(split).encode()).hexdigest()
-    return fingerprints
-
-
 def run_analysis(
     setup: AblationSetup,
     reps: list[RepeatMeta],
@@ -210,8 +194,7 @@ def run_analysis(
     groups: dict[str, np.ndarray],
     tables_dir: str,
 ) -> None:
-    """Nested đúng thủ tục, OOF của pool và của bài ngoài pool (đủ chữ số, không nhãn) và ablation theo
-    nhóm vào `tables_dir`."""
+    """Nested đúng thủ tục, OOF của pool (đủ chữ số, không nhãn) và ablation theo nhóm vào `tables_dir`."""
     p, (g, w) = setup.pool_idx, ens
     pool = setup.full.iloc[p]
     y, ids, fm = pool["Label"].to_numpy(dtype=float), pool["id"].to_numpy(), setup.is_frontmatter[p]
@@ -224,7 +207,6 @@ def run_analysis(
     beta, keep = setup.cutoff
     meta = {"seed": SEED, "beta": beta, "keep": keep, "nested_procedure": [s, q, r, sim, sim_std]}
     meta["nested_choices"] = [list(c) for c in chosen]
-    meta["fold_fingerprints"] = _fold_fingerprints(setup, reps)
     prio = cutoff_priority(g[p], w[p], fm, beta, keep)
     pd.DataFrame(
         {
@@ -236,11 +218,7 @@ def run_analysis(
             "kept": (prio > 0).astype(int),
         }
     ).to_csv(Path(tables_dir) / "oof_pool.csv", index=False)
-    early = np.setdiff1d(setup.train_idx, p)  # bài train ngoài pool: có OOF, chưa bao giờ được chấm
-    pd.DataFrame(
-        {"id": setup.full["id"].to_numpy()[early], "pred_gain": g[early], "pred_worth": w[early]}
-    ).to_csv(Path(tables_dir) / "oof_early.csv", index=False)
-    summary, folds = run_group_ablation(setup, reps, {} if COMPARE_ONLY else groups)
+    summary, folds = run_group_ablation(setup, reps, groups)
     summary.to_csv(Path(tables_dir) / "ablation_groups.csv", index=False)
     folds.to_csv(Path(tables_dir) / "ablation_folds.csv", index=False)
     Path(tables_dir, "analysis_meta.json").write_text(json.dumps(meta, indent=1) + "\n")

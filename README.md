@@ -91,7 +91,6 @@ shasum -a 256 artifacts/submission.csv
 | `PAPER_PRIORITY_FT_BLOCK=<key>` | adds four out-of-fold `P(y>k)` columns of a title encoder fine-tuned inside each fold, read from `artifacts/title_ft_<key>_s<seed>.npz` |
 | `PAPER_PRIORITY_PARTNER_BLEND=pkg_v2` | averages the final ranks with those of Package V2, a teammate's 27-model pipeline, read from `artifacts/pkg_v2_preds.npz` |
 | `PAPER_PRIORITY_ANALYSIS=1` | adds the nested cutoff check, the group ablation and the out-of-fold tables; the submission is unchanged (about 20 min) |
-| `PAPER_PRIORITY_COMPARE_ONLY=1` | with analysis on, skips the group ablation |
 
 **Rebuilding the fine-tuned caches.** PyTorch is not a project dependency, and fine-tuning on a GPU is not bit-reproducible, so the committed caches are the reference and a rebuilt cache gives a slightly different file. The builder refuses to overwrite a cache; write to another `PAPER_PRIORITY_ARTIFACTS_DIR` to compare.
 
@@ -141,15 +140,14 @@ Run as `uv run python scripts/<name>.py`; `--help` lists the options.
 |---|---|
 | `build_dm_tables.py` | itemset rules and title-only topic clusters (tables and Figure 5) |
 | `subgroup_diagnostics.py` | error tables by venue, rating and title length |
-| `compare_runs.py` | pre-registered acceptance rule between two analysis runs, fold by fold |
-| `early_rows_check.py` | the same comparison on the 713 training papers outside the scored pool |
 | `pseudo_test.py` | whole pipeline on a hidden quarter of the pool |
-| `outer_validation.py`, `compare_holdout_sets.py` | strict holdout of 596 papers, and comparison of candidate final sets on it |
-| `final_set_sim.py` | expected best Private score of each set of three files |
+| `outer_validation.py` | strict holdout of 596 papers |
 | `build_ft_title_oof.py`, `check_ft_title_oof.py`, `average_ft_caches.py` | fine-tuned-encoder caches, their label-leak check, and their mean |
 | `build_partner_cache.py` | turns the predictions of `package_v2/` into `artifacts/pkg_v2_preds.npz` |
 | `package_v2/train_all.sh` | trains the 27 models of Package V2 from the raw data (§7) |
 | `check_structure.py` | repository structure rules |
+
+The scripts that chose the final set (`compare_runs.py`, `early_rows_check.py`, `final_set_sim.py`, `compare_holdout_sets.py`) are no longer needed to rebuild it; their last version is at commit `b9946fc`.
 
 Checks: `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run lint-imports`. The tests cover the metric against the Evaluation page, the cutoff search against an exhaustive scan, label-flip leakage checks, and an end-to-end run on synthetic data that needs no Kaggle file.
 
