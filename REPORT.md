@@ -1,15 +1,26 @@
 # Technical Report: Personalized Paper Reading Prioritization (`CO3029 Assignment Data Mining - 261`)
 
-- **Competition:** [Assignment Data Mining - 261](https://www.kaggle.com/competitions/assignment-data-mining-261/overview)
-- **Source code:** [`src/paper_priority/`](src/paper_priority/); reproduction guide: [`README.md`](README.md)
-- **Submitted CSVs:** [`reports/submissions/`](reports/submissions/) (exact files of the final set and v4; full record in §5.5)
+[Competition](https://www.kaggle.com/competitions/assignment-data-mining-261/overview) · [Source code](src/paper_priority/) · [Reproduction guide](README.md) · [Final CSVs](reports/submissions/)
 
-> **Team & Submission Metadata (complete before the LMS submission):**
-> - **Kaggle team name:** `để em cố nha sếp` (team id `17387203`; `Kunne Nguyen` before the team merge)
-> - **Members, student IDs, contributions:** `<Member 1 (ID) - Contribution, ...>`
-> - **Lecturer's agreement to combine the two solutions (§5.2.5):** `<date, channel>`
-> - **GitHub repository and final commit:** `https://github.com/Kunneaa/data-mining` @ `<git rev-parse HEAD at LMS submission>`
-> - **Kaggle submissions selected for the final ranking:** `59323710`, `58870182`, `59784272` (§5.5)
+## Team and contributions
+
+**Kaggle team** — để em cố nha sếp (`17387203`, previously `Kunne Nguyen`).
+
+The team allocates equal project credit to all five members. The final review assignments are listed below.
+
+| Team member | Student ID | Contribution | Assigned final checks |
+|---|---|---:|---|
+| Nguyễn Trần Gia Bảo | `2352103` | 20% | Check the F and AVG3 training pipelines and the encoder averages. |
+| Hồng Chấn Phước | `2352963` | 20% | Check the Package V2 predictions, ID alignment and final rank blend. |
+| Nguyễn Xuân Bách | `2352084` | 20% | Verify data cleaning, association rules and the supporting tables. |
+| Đào Văn Thanh Hải | `2352301` | 20% | Review clustering, feature construction and interpretation of the figures. |
+| Đặng Thế Lâm Anh | `2352027` | 20% | Verify validation metrics, error analysis and reproduction of the three CSVs. |
+
+The lecturer confirmed that the team could exchange solutions before merging its Kaggle entries and combine the two approaches (§5.2.5).
+
+**Reproducible source** — [Kunneaa/data-mining](https://github.com/Kunneaa/data-mining), code commit `6c13bf447eb635b9756244de920f30006c01377a`. See README §4 for commands and SHA-256 checksums.
+
+**Final selection** — F (`58870182`), AVG3 (`59323710`) and Blend (`59784272`). Section 5.5 records the submission history.
 
 ## Executive Summary
 One researcher in logic programming, knowledge representation and verification wants a reading queue over 596 new papers: drop those not worth reading and rank the rest (§1). Labels follow the venue and the title words; paper content adds nothing measurable (§2–3, §5.2.1). Because the metric rewards exclusion more than ordering (§1.3), we stack association rules, clustering, ordinal classification and regression over features built inside each fold, and calibrate the exclusion cutoff on the metric itself (§4).
@@ -222,7 +233,9 @@ Test rows take their fold features from the whole training set, out-of-fold rows
 - **No asymmetry effect.** Averaging the test features over the five fold references instead changes the score by `−0.0001` on average, with both signs within every seed, so the default is kept.
 
 #### 5.2.5 Blend with a Teammate's Second Pipeline
-A team member built a second, independent solution ("Package V2") while the members still had separate Kaggle entries. We received its code and predictions on 2026-12-12; the entries were merged into one team on 2026-12-13. It combines 27 models with learned weights: TF-IDF and metadata models, LightGBM / CatBoost / XGBoost on metadata, embeddings and abstracts, a multi-task MLP, and ten fine-tuned encoders (SPECTER2, SciBERT, bge-large, e5-large, UAE-large) on the title alone or with paper context. Unlike our own pipeline, it uses external metadata: abstracts, topics, keywords and authors from OpenAlex and Crossref (§6.5).
+Hồng Chấn Phước developed Package V2 independently within our course team. With the lecturer’s approval, the team shared its code and predictions on 2026-12-12 and merged the Kaggle entries on 2026-12-13.
+
+Package V2 learns weights for 27 models, including TF-IDF and metadata models, LightGBM, CatBoost, XGBoost, a multi-task MLP and ten fine-tuned encoders (SPECTER2, SciBERT, bge-large, e5-large and UAE-large). The encoders use titles alone or with paper context. Package V2 also uses abstracts, topics, keywords and authors from OpenAlex and Crossref (§6.5).
 
 - **One candidate, one formula.** Before the blend or any retrained model had an out-of-fold score, we fixed the formula (mean of the percentile ranks of AVG3 and Package V2; number of kept papers = mean of the two) and the rule: at least `+0.005` over AVG3 on 500 paired 298-paper draws at each of the seeds 42 / 43 / 44. It is the 61st configuration measured on the pool and was scored once. The details of the retraining were added to the rule after the Public score of the earlier upload (see below) was known; the formula and the threshold were not changed.
 - **Choices inside Package V2.** Its author's code chooses the formula of its blending layer among four candidates by log loss (worthwhile) and squared error (gain) on the out-of-fold predictions of the pool. We kept the formula it chose as a constant, so this is one more selection made on the same pool.
@@ -320,7 +333,7 @@ A TF-IDF probe trained on one venue is worse on it than one trained on all venue
 9. **Fine-tuned block (opt-in, §5.2.1):** its predictions are read from a cache built outside the project environment; fine-tuning on the GPU is not bit-reproducible, so a rebuilt cache differs slightly from the committed one, and test rows average 25 fine-tuned models where out-of-fold rows average 5 — an asymmetry the cross-validation cannot see and no pseudo-test has measured yet.
 
 ### 5.5 Submission Record
-Exact copies of the final set and v4 are in `reports/submissions/`; their configurations, expected SHA-256 and commands are in README §4. The other files of this table, with their configurations, are at the git tag `archive/full-experiments` (README §5 there).
+The three selected CSVs are preserved in `reports/submissions/`. README §4 lists their configurations, expected SHA-256 hashes and commands. The default run still reproduces v4 for the report. The Git tag `archive/full-experiments` preserves the earlier CSVs in this table, including v4, and their configurations.
 
 | File | Kaggle submission · date | Public | Status |
 | :--- | :--- | :---: | :--- |
