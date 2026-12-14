@@ -6,8 +6,9 @@ Reproducible Data Mining pipeline for the private Kaggle competition **Assignmen
 uv sync
 mkdir -p data/raw
 # put train.csv, Test_fixed.csv and Submission.csv from the competition Data tab into data/raw/
-PAPER_PRIORITY_REPORTS_DIR=$(mktemp -d) uv run --env-file configs/blend-avg3-pkgv2.env paper_priority
-shasum -a 256 artifacts/submission.csv   # 2a7def3d… = the final blend (§4)
+out=$(mktemp -d)
+bash tests/golden/run_goldens.sh . "$out" verify avg5s science blend
+ls "$out"/submission.verify.*.csv
 ```
 
 | Course Rules §5 | Section |
@@ -31,16 +32,16 @@ src/paper_priority/
   modules/training/        # 3x5 repeated CV stacking, Level-2 learners, extra title blocks, submission
   modules/reporting/       # tables and figures of REPORT.md
   shared/                  # settings (environment or .env), logging
-configs/                   # three final configurations (F, AVG3, Blend)
+configs/                   # three final configurations (AVG5S, Science, Blend)
 scripts/                   # cache builders, validation checks, report tables (§6)
 data/raw/                  # Kaggle files (not in git)
 artifacts/                 # embedding, fine-tuned and Package V2 caches, plus the generated submission.csv
 reports/                   # submissions/ (three final CSVs), tables/ and figures/ (report evidence)
-docs/                      # dev-guide.md (repository rules), public-observations.md (uploads made only to observe)
+docs/                      # dev-guide.md (repository rules), public-observations.md (trial uploads)
 tests/                     # pytest, one folder per module
 ```
 
-The git tag `archive/full-experiments` keeps the fuller report and the code, configurations and caches removed on 2026-12-12 and 2026-12-13. Some earlier experiments had already lost their code and cannot be rerun (REPORT Appendix A).
+Commit `86bc65b` preserves the previous standalone F and AVG3 submissions and their configurations. The git tag `archive/full-experiments` keeps the fuller report and the code, configurations and caches removed on 2026-12-12 and 2026-12-13. Some earlier experiments had already lost their code and cannot be rerun (REPORT Appendix A).
 
 ## 2. Input data
 
@@ -52,47 +53,60 @@ The git tag `archive/full-experiments` keeps the fuller report and the code, con
 | `Submission.csv` | sample file, 596 ids | `28bd7d7fc802301f599d3b4066379f1ba3d4f97b2089b2f9bbac2fe63fc4fae6` |
 
 - The competition is private (data licence CC BY-NC-SA 4.0), so the files are not redistributed here.
-- Either test file works; `Test.csv` is used when both are present. The original `Test.csv`, with which our submitted files were made, does not quote fields that contain commas, and `parse_broken_test_csv` rebuilds its 596 rows. `Test_fixed.csv` corrects the quoting and decodes the HTML entities of 15 titles. The pipeline already did both, so every feature and every submission is the same with either file.
+- Either test file works; `Test.csv` is used when both are present. The original `Test.csv`, with which our submitted files were made, does not quote fields that contain commas, and `parse_broken_test_csv` rebuilds its 596 rows. `Test_fixed.csv` corrects the quoting and decodes the HTML entities of 15 titles. The pipeline already did both, so both produce the same cleaned test rows.
 - Only the `id` order of `Submission.csv` is used. Our copy was re-created from the `Test.csv` ids, because an early version of the pipeline overwrote it; the official download works as well.
 - External data: only the `blend-avg3-pkgv2` configuration uses any, through the committed predictions of Package V2 (§7). The pretrained encoders are listed in §7.
 
 ## 3. Environment
 
 - [uv](https://docs.astral.sh/uv/) with Python **3.14** (`.python-version`) and the versions locked in `uv.lock`: `numpy 2.5.3`, `pandas 2.3.3`, `scipy 1.18.1`, `scikit-learn 1.9.1`, `xgboost 3.4.1`, `matplotlib 3.11.2`, `pydantic-settings 2.16.3`.
-- Random seed `42` everywhere (`PAPER_PRIORITY_SEED`). Every setting can be overridden through the environment or `.env` (`.env.example`).
+- The submitted configurations use `PAPER_PRIORITY_SEED=42` as the base seed. Every setting can be overridden through the environment or `.env` (`.env.example`).
 - Hardware: Apple M1 Pro (10 cores, 32 GB RAM), macOS 27.2, CPU only. A run takes 2–5 minutes, the tests about a minute.
-- **Determinism.** With the default thread settings, every file of §4 is reproduced byte for byte on this machine. With one BLAS/OpenMP thread, or on another platform, the files with the e5-large block can reorder a few near-tied papers (Spearman `≥ 0.9999`); a Linux/arm64 replay of F kept 346 papers, 345 of them in common.
+- **Determinism.** The reference machine used two threads for OpenMP, OpenBLAS and Accelerate in AVG5S and Science. Their configurations set these limits. Blend and v4 use the machine defaults. Different numerical libraries or thread counts can reorder near ties.
 
 ## 4. Reproduce the three final submissions
 
-Run from the repository root. Choose one configuration from the table. Each run writes `artifacts/submission.csv` and leaves the three original CSVs in `reports/submissions/` intact.
+All three selected files use seed 42. Run the quick start above from the repository root. The runner starts each pipeline in a separate temporary copy, excludes `reports/` and local settings, and saves each new CSV in `$out`. It prints `KHOP` when the hashes and validation summaries match and exits with an error for any mismatch. Omit the three names to include the v4 report baseline.
+
+| Final | Configuration in `configs/` | Kaggle ID | Kept | Public | Expected SHA-256 of the CSV |
+|---|---|---:|---:|---:|---|
+| AVG5S | [e5-avg5s.env](configs/e5-avg5s.env) | `59823361` | 346 | 0.67189 | `eaaf1291d0d932b8b16c4434c7aa9d4aeb47fed534bab4deca9ff9885f1f1985` |
+| Science | [e5-avg5s-science.env](configs/e5-avg5s-science.env) | `59835117` | 346 | 0.67384 | `155309ab45f42cda07daf74927df0faf47a521388d8e36a84a869b42bdc7ec6e` |
+| Blend | [blend-avg3-pkgv2.env](configs/blend-avg3-pkgv2.env) | `59784272` | 340 | 0.67286 | `2a7def3d636bdbc31b2dd75cd2040012acbf8552e3c712a474b91a766edce9d6` |
+
+To compare the new files byte for byte with the Kaggle downloads, run these commands in the same shell. A successful `cmp` prints nothing.
 
 ```bash
-name=blend-avg3-pkgv2  # or e5-bgeft, e5-avg3
-PAPER_PRIORITY_REPORTS_DIR=$(mktemp -d) uv run --env-file "configs/$name.env" paper_priority
+cmp "$out/submission.verify.avg5s.csv" reports/submissions/2026-12-14-avg5s-s42.csv
+cmp "$out/submission.verify.science.csv" reports/submissions/2026-12-14-avg5s-science-s42.csv
+cmp "$out/submission.verify.blend.csv" reports/submissions/2026-12-13-blend-avg3-pkgv2-s42.csv
+```
+
+For a single run with logs, start from a clean environment and leave the cache directory unchanged. Each run replaces `artifacts/submission.csv`.
+
+```bash
+name=e5-avg5s  # or e5-avg5s-science, blend-avg3-pkgv2
+PYTHONHASHSEED=0 PAPER_PRIORITY_REPORTS_DIR=$(mktemp -d) uv run --env-file "configs/$name.env" paper_priority
 shasum -a 256 artifacts/submission.csv
 ```
 
-| `configs/<name>.env` | File in `reports/submissions/` | Kaggle submission | Public | Expected `sha256` |
-|---|---|---|---:|---|
-| `e5-bgeft` (F) | `2026-11-25-e5-bgeft-keep058.csv` | `58870182`, **final set** | 0.66474 | `320979c8f5ad64d2410102ebf994d9b13d30debac4526d17fc271eb3bc02b8ff` |
-| `e5-avg3` (AVG3) | `2026-12-03-f-avg3-s42.csv` | `59323710`, **final set** | 0.66310 | `d1b70e2c9e8fb602008ae47eae4af1a56f618487f106a083df1e77b0d2085c3d` |
-| `blend-avg3-pkgv2` (AVG3 + Package V2, REPORT §5.2.5) | `2026-12-13-blend-avg3-pkgv2-s42.csv` | `59784272`, **final set** | 0.67286 | `2a7def3d636bdbc31b2dd75cd2040012acbf8552e3c712a474b91a766edce9d6` |
-
 **Report baseline.** With all switches off, `uv run paper_priority` runs v4 and regenerates its tracked tables and figures. Use the temporary reports directory shown above for the three final runs. Keep `PAPER_PRIORITY_ARTIFACTS_DIR` at its default so the pipeline can read the committed caches. The original v4 CSV and configuration remain at Git tag `archive/full-experiments`. See REPORT §5.5 for submission history.
 
-**Reading the blend results.** One run builds AVG3 in memory and fits the Package V2 stacking layer on cached predictions from 27 models. It aligns both lists by ID and averages their percentile ranks with equal weights. AVG3 keeps 322 papers and Package V2 keeps 358, so the blend keeps 340. The tables and figures describe AVG3 before this step. Use the log entry `Partner blend OOF [blend]` for the blended score on 200 simulated splits. REPORT §5.2.5 uses 500 paired splits.
+**AVG5S and Science.** The stack takes the mean for each of four ordinal probabilities across BGE-small, BGE-base, DeBERTa-v3, SPECTER2 and SciBERT in each repeat. The pipeline checks IDs and held-out folds for all five caches. Both scientific encoders also require a matching training-target hash. The three older member caches predate that field. The five-way mean passes through float32 as in the original run. Science keeps the AVG5S gain for ranking. It selects papers using 50% stack worth, 25% SPECTER2 and 25% SciBERT probability of a label above 1, with a fixed keep fraction of 0.58. The tables and figures cover the shared stack. The log line `Science OOF` scores the new screen (REPORT §5.2.6).
 
-**Switches.** All are off by default; the configurations combine them.
+**Blend.** One run builds AVG3 in memory and fits the Package V2 stacking layer on cached predictions from 27 models. It aligns both lists by ID and averages their percentile ranks with equal weights. AVG3 keeps 322 papers and Package V2 keeps 358, so the blend keeps 340. The tables and figures describe AVG3 before this step. Use the log entry `Partner blend OOF [blend]` for the blended score on 200 simulated splits. REPORT §5.2.5 uses 500 paired splits.
+
+**Switches.** All are off by default.
 
 | Variable | Effect |
 |---|---|
 | `PAPER_PRIORITY_EXTRA_BLOCKS=e5_large_t` | adds a 13-column Level-1 + k-NN block on e5-large title embeddings |
-| `PAPER_PRIORITY_FT_BLOCK=<key>` | adds four out-of-fold `P(y>k)` columns of a title encoder fine-tuned inside each fold, read from `artifacts/title_ft_<key>_s<seed>.npz` |
+| `PAPER_PRIORITY_FT_BLOCK` | adds four out-of-fold `P(y>k)` columns from the stored AVG3 mean (`ft_avg3`) or the five member caches (`ft_avg5s`) |
+| `PAPER_PRIORITY_SCIENCE_SCREEN=true` | changes screening for `ft_avg5s` only, incompatible with the Package V2 blend |
 | `PAPER_PRIORITY_PARTNER_BLEND=pkg_v2` | enables the rank blend using the cached predictions in `artifacts/pkg_v2_preds.npz` |
 | `PAPER_PRIORITY_ANALYSIS=1` | adds the nested cutoff check, the group ablation and the out-of-fold tables; the submission is unchanged (about 20 min) |
 
-**Checking AVG3.** To rebuild the average without training, copy the three seed-42 caches to a temporary folder. The script checks IDs, folds and training targets before averaging each of the four probabilities.
+**Checking AVG3.** To rebuild the average without training, copy the three seed-42 caches to a temporary folder. The script checks IDs, folds and any available training-target hashes before averaging each of the four probabilities.
 
 ```bash
 work=$(mktemp -d)
@@ -107,7 +121,7 @@ PAPER_PRIORITY_ARTIFACTS_DIR="$work" PAPER_PRIORITY_SEED=42 uv run python script
 PAPER_PRIORITY_ARTIFACTS_DIR=$(mktemp -d) uv run --with torch --with sentence-transformers python scripts/build_ft_title_oof.py --model bge_small
 ```
 
-For BGE-base use `--model bge_base`. For DeBERTa use `--model deberta_v3_base` and add `--with sentencepiece --with protobuf` before `python`.
+Other model keys are `bge_base`, `specter2` and `scibert`. For DeBERTa use `--model deberta_v3_base` and add `--with sentencepiece --with protobuf` before `python`.
 
 ## 5. Validation and expected results
 
@@ -125,14 +139,15 @@ For BGE-base use `--model bge_base`. For DeBERTa use `--model deberta_v3_base` a
 | Final ensemble, no cutoff | 0.5324 | 0.3628 | 1.0000 | 0.5563 ± 0.0193 | 0.8039 |
 | **Final ensemble, calibrated** | **0.6046** | 0.5084 | 0.7457 | **0.6186 ± 0.0209** | **0.8039** |
 
-| Configuration, seeds 42 / 43 / 44 | AUC(y>1) | 298-paper splits |
-|---|---|---|
-| v4 | `0.8039 / 0.8035 / 0.7982` | `0.6186 / 0.6175 / 0.6173` |
-| F (`e5-bgeft`) | `0.8303 / 0.8305 / 0.8260` | `0.6287 / 0.6284 / 0.6276` |
-| AVG3 (`e5-avg3`) | `0.8348 / 0.8339 / 0.8316` | `0.6317 / 0.6310 / 0.6303` |
-| Blend (`blend-avg3-pkgv2`) | — | `0.6334 / 0.6322 / 0.6320` |
+The following estimates use **500 paired draws** of 298 papers after applying each method to the full validation pool. They describe individual methods. REPORT §5.2.6 compares sets of three on batches of 596 papers. The Package V2 branch uses fixed pool priorities, while the other branches of the selected trio apply their cutoffs within each batch.
 
-The last two rows use 500 paired splits, the first two 200 splits; compare within each pair. Seeds 43 and 44 of F, AVG3 and the blend need fine-tuned caches that are not committed.
+| Final method | Seed 42 | Seed 43 | Seed 44 | Mean |
+|---|---:|---:|---:|---:|
+| AVG5S | 0.635083 | 0.633150 | 0.632680 | 0.633638 |
+| Science | 0.632015 | 0.631793 | 0.629463 | 0.631090 |
+| Blend | 0.633399 | 0.632184 | 0.632002 | 0.632528 |
+
+Only seed 42 is packaged. Seeds 43 and 44 check sensitivity to the fold split. The pipeline log uses 200 draws.
 
 To regenerate the analysis tables of REPORT §5 (`PYTHONHASHSEED=0` removes differences of about `1e-9` between runs):
 
@@ -157,7 +172,7 @@ Run Python scripts from the repository root with `uv run python scripts/<name>.p
 | `package_v2/train_all.sh` | trains the 27 models of Package V2 from the raw data (§7) |
 | `check_structure.py` | repository structure rules |
 
-The scripts that chose the final set (`compare_runs.py`, `early_rows_check.py`, `final_set_sim.py`, `compare_holdout_sets.py`) are no longer needed to rebuild it; their last version is at commit `b9946fc`.
+The earlier selection scripts (`compare_runs.py`, `early_rows_check.py`, `final_set_sim.py`, `compare_holdout_sets.py`) are archived at commit `b9946fc`. The later paired comparisons in REPORT §5.2.6 were run separately.
 
 Run `uv run pytest` for the tests, including the three CSV checksums and a full run on synthetic data. The [development guide](docs/dev-guide.md) lists all checks and the command to reproduce v4 and the three submissions against their stored references.
 
@@ -167,11 +182,11 @@ Run `uv run pytest` for the tests, including the three CSV checksums and a full 
 |---|---|---|
 | [`sentence-transformers/all-MiniLM-L6-v2`](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), [`BAAI/bge-small-en-v1.5`](https://huggingface.co/BAAI/bge-small-en-v1.5) | Apache-2.0, MIT | all files, frozen (`artifacts/title_embeddings_cache.npz`) |
 | [`intfloat/e5-large-v2`](https://huggingface.co/intfloat/e5-large-v2) | MIT | the final set, frozen (`artifacts/title_emb_e5_large_t.npz`) |
-| `BAAI/bge-small-en-v1.5` | MIT | F, fine-tuned inside each fold |
-| [`BAAI/bge-base-en-v1.5`](https://huggingface.co/BAAI/bge-base-en-v1.5), [`microsoft/deberta-v3-base`](https://huggingface.co/microsoft/deberta-v3-base) | MIT | AVG3, fine-tuned inside each fold |
-| [`allenai/specter2_base`](https://huggingface.co/allenai/specter2_base) (Apache-2.0), [`allenai/scibert_scivocab_uncased`](https://huggingface.co/allenai/scibert_scivocab_uncased) (none on the model card; code repository Apache-2.0), `BAAI/bge-large-en-v1.5`, `intfloat/e5-large-v2`, [`WhereIsAI/UAE-Large-V1`](https://huggingface.co/WhereIsAI/UAE-Large-V1) (MIT) | see left | Package V2 in the blend, fine-tuned inside each fold |
+| `BAAI/bge-small-en-v1.5` | MIT | AVG3 and AVG5S, fine-tuned inside each fold |
+| [`BAAI/bge-base-en-v1.5`](https://huggingface.co/BAAI/bge-base-en-v1.5), [`microsoft/deberta-v3-base`](https://huggingface.co/microsoft/deberta-v3-base) | MIT | AVG3 and AVG5S, fine-tuned inside each fold |
+| [`allenai/specter2_base`](https://huggingface.co/allenai/specter2_base) (Apache-2.0), [`allenai/scibert_scivocab_uncased`](https://huggingface.co/allenai/scibert_scivocab_uncased) (none on the model card; code repository Apache-2.0), `BAAI/bge-large-en-v1.5`, `intfloat/e5-large-v2`, [`WhereIsAI/UAE-Large-V1`](https://huggingface.co/WhereIsAI/UAE-Large-V1) (MIT) | see left | All five in Package V2. AVG5S and Science also use SPECTER2 and SciBERT fine-tuned separately on titles. |
 
-**External metadata.** Only the blend uses it: abstracts, topics, keywords and authors from OpenAlex and Crossref, matched by DOI or title (REPORT §6.5). The committed `artifacts/pkg_v2_preds.npz` is enough to rebuild the submission. To rebuild that cache from the raw data, choose a new artifacts folder so that the committed cache is not touched:
+**External metadata.** Among the selected files only Blend uses external metadata. It uses abstracts, topics, keywords and authors from OpenAlex and Crossref, matched by DOI or title (REPORT §6.5). The committed `artifacts/pkg_v2_preds.npz` is enough to rebuild the submission. To rebuild that cache from the raw data, choose a new artifacts folder so that the committed cache is not touched:
 
 ```bash
 (
@@ -190,7 +205,7 @@ Optionally set `PACKAGE_V2_CONTACT` to an email address for the metadata APIs. T
 
 1. **Exclusion is the bottleneck.** `lics` and `cav` hold 249 of the 269 worthwhile papers that v4 excludes; per-venue cutoffs or models do not help (REPORT §5.3).
 2. **Split variance.** Each leaderboard half has 298 papers, with a simulated standard deviation of about 0.02.
-3. **Shared dependency.** All three final files use fine-tuned encoders whose caches cannot be rebuilt bit for bit, and AVG3 is half of the blend. Its test rows average 25 models and its out-of-fold rows 5, which cross-validation cannot see.
+3. **Shared dependency.** All three final files use fine-tuned encoders whose caches cannot be rebuilt bit for bit, and all share the three encoders of AVG3. AVG5S and Science also share the exact gain predictions. Each fine-tuned title encoder averages 25 models per test row and 5 per out-of-fold row in each repeat.
 4. **Missing caches.** Without its cache the base or e5-large block falls back to zeros with a warning (`set to 0` in the log) and the file changes; the fine-tuned block stops with an error instead.
 5. **Base embedding cache.** It was built by an earlier encoder whose tokenizer is not in the repository; recomputing it changes 69 of 3,090 titles and swaps 4 papers in v4, so keep the committed cache.
 6. **Export details.** Priorities tied after rounding are separated by array position, and the keep quantile is taken before front-matter papers are removed. Both are part of the submitted files.

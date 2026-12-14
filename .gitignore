@@ -22,12 +22,12 @@ artifacts/*
 !artifacts/title_embeddings_cache.npz
 # ADR-0004: cache encoder tiêu đề bổ sung
 !artifacts/title_emb_e5_large_t.npz
-# ADR-0008: cache dự đoán của encoder fine-tune trong fold, seed 42 (configs/e5-bgeft.env)
+# ADR-0008. Blend dùng AVG3, hai bản AVG5S đọc năm cache thành viên.
 !artifacts/title_ft_bge_small_ft_s42.npz
-# ADR-0008 (cùng loại): ba cache của bài final AVG3 seed 42 (configs/e5-avg3.env, REPORT §5.2.2); ft_avg3 = TB của
-# bge_small_ft, bge_base_ft, deberta_v3_base_ft (scripts/average_ft_caches.py dựng lại đúng ids/fold/pred)
 !artifacts/title_ft_bge_base_ft_s42.npz
 !artifacts/title_ft_deberta_v3_base_ft_s42.npz
+!artifacts/title_ft_specter2_ft_s42.npz
+!artifacts/title_ft_scibert_ft_s42.npz
 !artifacts/title_ft_ft_avg3_s42.npz
 # Dự đoán của 27 mô hình Package V2 train lại, không chứa nhãn (configs/blend-avg3-pkgv2.env, REPORT §5.2.5)
 !artifacts/pkg_v2_preds.npz

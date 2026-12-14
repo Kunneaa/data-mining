@@ -28,8 +28,8 @@ high_risk_paths = ["configs/**", "reports/submissions/**", "artifacts/*.npz", ".
 # data/raw/: dữ liệu thô của cuộc thi, chỉ đọc.
 deny_paths = [".env", "data/raw/**"]
 
-# Golden chạy tuần tự mốc báo cáo v4 và ba bản nộp F, AVG3, Blend trong bản sao tạm. So SHA-256 và số đo với
-# tests/golden/golden.ref.*.txt (bản tóm tắt, 40 KB), in KHOP/LECH; không ghi file vào repo.
+# Golden chạy tuần tự mốc báo cáo v4 và ba bản nộp AVG5S, Science, Blend trong bản sao tạm. So SHA-256 và số đo với
+# tests/golden/golden.ref.*.txt, in KHOP/LECH và lưu CSV mới trong thư mục kết quả ngoài repo.
 [golden]
 run = [
   "GOLDEN_RAW=$HOME/Backups/data-mining/golden-raw bash tests/golden/run_goldens.sh . \"${TMPDIR:-/tmp}/data-mining-golden\" check",

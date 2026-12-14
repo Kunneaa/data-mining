@@ -1,5 +1,6 @@
 """Tích hợp: app.main chạy toàn bộ pipeline trên bộ dữ liệu tổng hợp (~6 s), ghi đủ sản phẩm."""
 
+import hashlib
 import json
 
 import numpy as np
@@ -14,6 +15,7 @@ from paper_priority.modules.featurize import embeddings
 from paper_priority.modules.preprocessing import load_and_clean_data
 from paper_priority.modules.reporting import figures
 from paper_priority.modules.training import stacking
+from paper_priority.modules.training.finetuned_block import AVG5S_ENCODERS
 
 KEPT = ("rules",)  # một nhóm ablation trong test cho nhanh
 
@@ -86,11 +88,19 @@ def _write_ft_cache(raw_dir, out, key: str) -> None:
     pred = np.full((3, len(full), 4), 0.5, dtype=np.float32)
     pred[:, train_idx] = labels.to_numpy()[:, None] > np.arange(1, 5)
     path = out / f"title_ft_{key}_s{stacking.SEED}.npz"
-    np.savez(path, ids=full["id"].to_numpy(), pred=pred, fold=fold_of)
+    targets = full.loc[train_idx, ["id", "Label"]].to_numpy(dtype="<i8")
+    np.savez(
+        path,
+        ids=full["id"].to_numpy(),
+        pred=pred,
+        fold=fold_of,
+        train_target_sha256=hashlib.sha256(targets.tobytes()).hexdigest(),
+    )
 
 
+@pytest.mark.parametrize("key", ["toy_ft", "ft_avg5s"])
 def test_finetuned_block_switch_adds_the_block_to_the_meta_matrix(
-    toy_raw_dir, tmp_path, monkeypatch
+    toy_raw_dir, tmp_path, monkeypatch, key
 ) -> None:
     out = tmp_path / "out"
     out.mkdir()
@@ -105,21 +115,23 @@ def test_finetuned_block_switch_adds_the_block_to_the_meta_matrix(
         monkeypatch.setattr(module, name, str(out))
     monkeypatch.setattr(stacking, "EXTRA_BLOCKS", [])
     monkeypatch.setattr(stacking, "ANALYSIS", True)
-    monkeypatch.setattr(stacking, "FT_KEYS", ["toy_ft"])
-    kept = ("extra:toy_ft", "static")
-    all_groups = training.feature_groups([], ["toy_ft"])
+    monkeypatch.setattr(stacking, "FT_KEYS", [key])
+    monkeypatch.setattr(stacking, "SCIENCE_SCREEN", key == "ft_avg5s")
+    kept = (f"extra:{key}", "static")
+    all_groups = training.feature_groups([], [key])
     monkeypatch.setattr(stacking, "feature_groups", lambda *_: {k: all_groups[k] for k in kept})
-    _write_ft_cache(toy_raw_dir, out, "toy_ft")
+    for member in AVG5S_ENCODERS if key == "ft_avg5s" else [key]:
+        _write_ft_cache(toy_raw_dir, out, member)
 
     app_main.main()
 
     # khối đọc đúng cột, đúng hàng: dự đoán của cache là chính nhãn nên AUC riêng của khối bằng 1
     summary = pd.read_csv(out / "validation_summary.csv").set_index("model")
-    assert summary.loc["Pillar3_4_toy_ft_Only", "worth_roc_auc"] == 1.0
+    assert summary.loc[f"Pillar3_4_{key}_Only", "worth_roc_auc"] == 1.0
     # ablation từ chối nhóm trỏ ra ngoài ma trận meta: chạy được nghĩa là 4 cột của khối đã vào ma trận
     abl = pd.read_csv(out / "ablation_groups.csv").set_index("group")
     assert abl.index.tolist() == ["none", *kept]
-    assert abl.loc["extra:toy_ft", "n_cols"] == 4 and abl.loc["static", "n_cols"] == 8
+    assert abl.loc[f"extra:{key}", "n_cols"] == 4 and abl.loc["static", "n_cols"] == 8
 
 
 def test_partner_blend_switch_is_off_by_default_and_rewrites_the_submission_when_on(
@@ -155,3 +167,13 @@ def test_partner_blend_switch_is_off_by_default_and_rewrites_the_submission_when
     assert 0 < (pool_priority > 0).sum() < len(pool_priority)
     sub = pd.read_csv(out / "submission.csv")
     assert sub["priority"].tolist() == list(range(len(sub)))
+
+
+@pytest.mark.parametrize(("keys", "partner"), [([], ""), (["ft_avg5s"], "pkg_v2")])
+def test_science_requires_the_avg5s_stack_alone(monkeypatch, keys, partner) -> None:
+    assert not stacking.SCIENCE_SCREEN
+    monkeypatch.setattr(stacking, "SCIENCE_SCREEN", True)
+    monkeypatch.setattr(stacking, "FT_KEYS", keys)
+    monkeypatch.setattr(stacking, "PARTNER_BLEND", partner)
+    with pytest.raises(ValueError, match="Science screening requires"):
+        stacking.run_cv_and_predict(pd.DataFrame(), pd.DataFrame())

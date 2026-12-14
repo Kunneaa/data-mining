@@ -35,15 +35,16 @@ from paper_priority.shared.config import (
     EXTRA_BLOCKS,
     FT_BLOCK,
     PARTNER_BLEND,
+    SCIENCE_SCREEN,
     SEED,
     TABLES_DIR,
 )
 from paper_priority.shared.logger import get_logger
 
 from .ablation import EKNN_DIM, AblationSetup, RepeatMeta, feature_groups, run_analysis
-from .calibration import calibrate, log_scores, validation_summary
+from .calibration import SCIENCE_CUTOFF, calibrate, log_scores, science_screen, validation_summary
 from .embedding_blocks import embedding_block_features
-from .finetuned_block import finetuned_block_features
+from .finetuned_block import avg5s_features, finetuned_block_features
 from .level1_cv import RepeatSplit, binary_ridge_worth, combine_ordinal, level1_oof
 from .level2 import LEVEL2_MODELS, Pair, blend_level2, fit_level2_fold
 from .partner_blend import blend_with_partner
@@ -131,10 +132,15 @@ def _meta_features(
         for k, x_e in inp.extra_embs.items()
     }
     ft_dir = Path(ARTIFACTS_DIR)
-    f_ft = {
-        k: finetuned_block_features(ft_dir / f"title_ft_{k}_s{SEED}.npz", full, split, rep_idx)
-        for k in FT_KEYS
-    }
+    science = None
+    if FT_KEYS == ["ft_avg5s"]:
+        avg, science = avg5s_features(ft_dir, SEED, full, split, rep_idx)
+        f_ft = {"ft_avg5s": avg}
+    else:
+        f_ft = {
+            k: finetuned_block_features(ft_dir / f"title_ft_{k}_s{SEED}.npz", full, split, rep_idx)
+            for k in FT_KEYS
+        }
 
     x_meta = np.column_stack(
         [
@@ -161,6 +167,9 @@ def _meta_features(
         # khối fine-tune: gain kỳ vọng = TB của P(y > k), worthwhile = P(y > 1)
         **{k: (ords.mean(axis=1), ords[:, 0]) for k, ords in f_ft.items()},
     }
+    if SCIENCE_SCREEN and science is not None:
+        # Không đưa thêm cột vào Level-2. Chỉ dùng hai tín hiệu này sau stacking.
+        pillars["science"] = (science.mean(axis=1), science[:, 0])
     return x_meta, pillars
 
 
@@ -192,6 +201,8 @@ def _run_repeats(
     strat_key = train["venue"] + "_" + train["Label"].astype(int).astype(str)
     cv = RepeatedStratifiedKFold(n_splits=N_SPLITS, n_repeats=N_REPEATS, random_state=SEED)
     acc_names = ("tf", "em", "jt", "rule", "clust", *inp.extra_embs, *FT_KEYS, *LEVEL2_MODELS)
+    if SCIENCE_SCREEN:
+        acc_names += ("science",)
     acc: dict[str, Pair] = {
         k: (np.zeros(len(inp.full)), np.zeros(len(inp.full))) for k in acc_names
     }
@@ -213,6 +224,8 @@ def _run_repeats(
 def run_cv_and_predict(full: pd.DataFrame, sub_df: pd.DataFrame) -> None:
     """Run 3x5 repeated stratified CV, score historical OOF on id>=713, and export Submission.csv."""
     t0 = time.time()
+    if SCIENCE_SCREEN and (FT_KEYS != ["ft_avg5s"] or PARTNER_BLEND):
+        raise ValueError("Science screening requires ft_avg5s without a partner blend")
     tables_dir, artifacts_dir = Path(TABLES_DIR), Path(ARTIFACTS_DIR)
     tables_dir.mkdir(parents=True, exist_ok=True)
     artifacts_dir.mkdir(parents=True, exist_ok=True)
@@ -257,8 +270,12 @@ def run_cv_and_predict(full: pd.DataFrame, sub_df: pd.DataFrame) -> None:
         run_analysis(setup, repeat_meta, ensemble, groups, str(tables_dir))
 
     front_t = is_frontmatter[test_idx]
-    g_test, w_test = (values[test_idx] for values in ensemble)
-    kept_t = keep_mask(g_test, w_test, front_t, pool.beta, pool.keep)
+    g_test, worth = ensemble[0][test_idx], ensemble[1]
+    cutoff = (pool.beta, pool.keep)
+    if SCIENCE_SCREEN:
+        worth = science_screen(pool, pool_idx, worth, acc["science"][1])
+        cutoff = SCIENCE_CUTOFF
+    kept_t = keep_mask(g_test, worth[test_idx], front_t, *cutoff)
     sub_out = build_submission(sub_df, full.loc[test_idx, "id"].values, g_test, kept_t)
     if PARTNER_BLEND:  # trộn hạng với Package V2; mặc định tắt
         sub_out = blend_with_partner(

@@ -21,6 +21,23 @@ from .level2 import Pair
 log = get_logger(__name__)
 
 
+SCIENCE_CUTOFF = (0.0, 0.58)
+
+
+def science_screen(
+    pool: PoolPredictions, pool_idx: np.ndarray, worth: np.ndarray, science: np.ndarray
+) -> np.ndarray:
+    """Chỉ đổi điểm chọn bài. Giữ thứ tự theo gain và báo riêng kết quả OOF sau khi lọc."""
+    screened = (worth + science) / 2
+    priority = cutoff_priority(pool.g, screened[pool_idx], pool.is_fm, *SCIENCE_CUTOFF)
+    score, q, r = compute_competition_metric(pool.y, priority, pool.ids)
+    mean, sd, _, _ = evaluate_private_splits(pool.y, priority, pool.ids)
+    log.info(
+        f"Science OOF={score:.4f} (Q={q:.4f}, R={r:.4f}) | Private-298 Sim={mean:.4f} ± {sd:.4f}"
+    )
+    return screened
+
+
 def _stage_row(pool: PoolPredictions, name: str, preds: Pair, apply_cutoff: bool) -> dict:
     """Chấm một trụ cột với cùng tập đánh giá và ngưỡng của mô hình chính."""
     g, w = preds

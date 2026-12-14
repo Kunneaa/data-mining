@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     # khoá của khối dự đoán từ encoder tiêu đề fine-tune trong từng fold, vd "bge_small_ft": đọc cache
     # artifacts/title_ft_<khoá>_s<seed>.npz (scripts/build_ft_title_oof.py); rỗng = không dùng
     ft_block: str = ""
+    # Science dùng cùng ma trận meta với AVG5S, chỉ đổi cách chọn bài.
+    science_screen: bool = False
     # khoá của cache Package V2, vd "pkg_v2": trộn hạng 50/50 bài nộp với Package V2, đọc
     # artifacts/<khoá>_preds.npz (scripts/build_partner_cache.py); rỗng = không trộn
     partner_blend: str = ""
@@ -46,5 +48,6 @@ ARTIFACTS_DIR = _settings.artifacts_dir
 HF_HUB_DIR = str(Path(_settings.hf_hub_dir).expanduser())
 EXTRA_BLOCKS = [k.strip() for k in _settings.extra_blocks.split(",") if k.strip()]
 FT_BLOCK = _settings.ft_block.strip()
+SCIENCE_SCREEN = _settings.science_screen
 PARTNER_BLEND = _settings.partner_blend.strip()
 ANALYSIS = _settings.analysis

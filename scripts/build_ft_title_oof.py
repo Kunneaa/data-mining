@@ -2,8 +2,8 @@
 
 torch và transformers KHÔNG thuộc dependency của project: chạy trong môi trường uv tạm, mỗi seed một lần
   PAPER_PRIORITY_SEED=42 uv run --with torch --with sentence-transformers python scripts/build_ft_title_oof.py
---model chọn encoder của bộ final: bge_small (F), bge_base và deberta_v3_base (hai cache còn lại của AVG3, cùng công
-thức; DeBERTa cần thêm --with sentencepiece --with protobuf). TB ba cache: scripts/average_ft_caches.py.
+--model chọn bge_small, bge_base, deberta_v3_base, specter2 hoặc scibert. DeBERTa cần
+--with sentencepiece --with protobuf. AVG3 dùng ba cache đầu, AVG5S dùng cả năm.
 Dựng lại đúng các fold 3x5 của pipeline (training/stacking.py: RepeatedStratifiedKFold, seed pipeline, tầng
 venue + nhãn). Mỗi fold: chia hàng tham chiếu thành 5 phần theo nhãn, fine-tune 5 mô hình (mỗi mô hình học
 4 phần, dừng sớm theo BCE trên phần còn lại), dự đoán hàng đánh giá và hàng test bằng TB xác suất của 5 mô
@@ -79,6 +79,19 @@ BACKBONES = {
         "microsoft/deberta-v3-base",
         "8ccc9b6f36199bec6961081d44eb72fb3f7353f3",
         ("*.json", "spm.model", "pytorch_model.bin"),
+    ),
+    # hai encoder khoa học (Package V2 dùng trước); revision này chỉ có pytorch_model.bin
+    "specter2": Backbone(
+        "specter2_ft",
+        "allenai/specter2_base",
+        "3447645e1def9117997203454fa4495937bfbd83",
+        ("*.json", "*.txt", "pytorch_model.bin"),
+    ),
+    "scibert": Backbone(
+        "scibert_ft",
+        "allenai/scibert_scivocab_uncased",
+        "24f92d32b1bfb0bcaf9ab193ff3ad01e87732fc1",
+        ("*.json", "*.txt", "pytorch_model.bin"),
     ),
 }
 

@@ -39,7 +39,10 @@ PATTERNS = {
     "full_val": r"Full Val Score=([0-9.]+ \(Q=[0-9.]+, R=[0-9.]+\)) \| Private-298 Sim=([0-9.]+ ± [0-9.]+)",
     "recommended": r"Recommended \(priority > 0\): (\d+ / \d+)",
 }
+THREAD_KEYS = {"OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"}
 CONFIG_KEYS = {
+    *THREAD_KEYS,
+    "PAPER_PRIORITY_SCIENCE_SCREEN",
     "PAPER_PRIORITY_EXTRA_BLOCKS",
     "PAPER_PRIORITY_FT_BLOCK",
     "PAPER_PRIORITY_PARTNER_BLEND",
@@ -66,7 +69,17 @@ def read_config(path: Path | None) -> dict[str, str]:
 
 
 def prepare_workdir(repo: Path, work: Path, raw_dir: Path | None) -> None:
-    ignored = [".git", ".venv", "__pycache__", "*.pyc", ".env"]
+    ignored = [
+        ".git",
+        ".venv",
+        "__pycache__",
+        "*.pyc",
+        ".env",
+        "reports",
+        ".agents",
+        ".pytest_cache",
+        ".ruff_cache",
+    ]
     if raw_dir is not None:
         ignored.append("data")
     shutil.copytree(repo, work, ignore=shutil.ignore_patterns(*ignored))
@@ -84,6 +97,9 @@ def main() -> int:
     ap.add_argument(
         "--config", type=Path, help="named submission config (omit for the base model v4)"
     )
+    ap.add_argument(
+        "--save-submission", type=Path, help="copy the generated CSV out of the temporary directory"
+    )
     args = ap.parse_args()
     try:
         settings = read_config(args.config)
@@ -99,7 +115,7 @@ def main() -> int:
         env = {
             key: value
             for key, value in os.environ.items()
-            if not key.upper().startswith("PAPER_PRIORITY_")
+            if not key.upper().startswith("PAPER_PRIORITY_") and key not in THREAD_KEYS
         }
         env.update(settings, PYTHONHASHSEED="0", MPLBACKEND="Agg", PYTHONPATH=str(work / "src"))
         cmd = [python, "-m", "paper_priority.app.main"]
@@ -108,6 +124,8 @@ def main() -> int:
             sys.stdout.write(f"PIPELINE FAILED rc={res.returncode}\n{res.stderr[-3000:]}\n")
             return 1
         log = res.stdout + "\n" + res.stderr
+        if args.save_submission:
+            shutil.copyfile(work / ARTIFACTS["submission"], args.save_submission)
         print("layout=new")
         for name, product in ARTIFACTS.items():
             p = work / product
