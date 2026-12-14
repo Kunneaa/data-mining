@@ -20,7 +20,7 @@ The team reports that the lecturer approved the exchange of solutions before the
 
 **GitHub repository** — [https://github.com/Kunneaa/data-mining](https://github.com/Kunneaa/data-mining)
 
-**Final code commit** — [`881bccfef046a9955f43f2d7c6945b19378316ed`](https://github.com/Kunneaa/data-mining/commit/881bccfef046a9955f43f2d7c6945b19378316ed). See README §4 for commands and SHA-256 checksums.
+**Final code commit** — [`858ca1834f5d0ba4390223399051a718f3b92eab`](https://github.com/Kunneaa/data-mining/commit/858ca1834f5d0ba4390223399051a718f3b92eab). See README §4 for commands and SHA-256 checksums.
 
 **Final selection on 2026-12-14** — AVG5S (`59823361`), Science (`59835117`) and Blend (`59784272`), all at seed 42. See §5.2.6 for the decision and §5.5 for the files.
 
