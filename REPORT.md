@@ -18,7 +18,7 @@ The team allocates equal project credit to all five members. The final review as
 
 The lecturer confirmed that the team could exchange solutions before merging its Kaggle entries and combine the two approaches (§5.2.5).
 
-**Reproducible source** — [Kunneaa/data-mining](https://github.com/Kunneaa/data-mining), reproduction revision from `git log -1 --format=%H -- configs/e5-avg5s-science.env`. See README §4 for commands and SHA-256 checksums.
+**Reproducible source** — [Kunneaa/data-mining](https://github.com/Kunneaa/data-mining), code commit `d9c200badc7f067bee8b7cfc331d51b3e394e148`. See README §4 for commands and SHA-256 checksums.
 
 **Final selection on 2026-12-14** — AVG5S (`59823361`), Science (`59835117`) and Blend (`59784272`), all at seed 42. See §5.2.6 for the decision and §5.5 for the files.
 
