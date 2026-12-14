@@ -34,6 +34,18 @@ def test_title_encoder_strips_accents_and_caches(sandbox) -> None:
     np.testing.assert_array_equal(load_extra_embeddings(FULL, "tiny"), emb)  # lần 2 đọc cache
 
 
+def test_e5_encodes_prefixed_titles_without_venue(sandbox, write_tiny_bert) -> None:
+    repo = "models--intfloat--e5-large-v2"
+    snap = sandbox / "hub" / repo / "snapshots" / "rev0"
+    write_tiny_bert(snap, hidden=8, heads=2, words=["query", ":", "a", "b"])
+    papers = pd.DataFrame({"id": [1, 2], "clean_title": ["a", "b"]})
+
+    got = load_extra_embeddings(papers, "e5_large_t")
+    expected = extra_embeddings.encode_texts(["query: a", "query: b"], repo, "mean")
+    assert got.dtype == np.float32
+    np.testing.assert_array_equal(got, expected.astype(np.float16).astype(np.float32))
+
+
 def test_title_encoder_preserves_cache_for_other_ids(sandbox) -> None:
     cache_path = sandbox / "title_emb_tiny.npz"
     np.savez(cache_path, ids=np.array([3, 4]), emb=np.ones((2, 1)))
