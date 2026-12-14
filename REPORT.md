@@ -1,40 +1,40 @@
 # Technical Report: Personalized Paper Reading Prioritization (`CO3029 Assignment Data Mining - 261`)
 
-[Competition](https://www.kaggle.com/competitions/assignment-data-mining-261/overview) · [Source code](src/paper_priority/) · [Reproduction guide](README.md) · [Final CSVs](reports/submissions/)
+[Rules](https://www.kaggle.com/competitions/assignment-data-mining-261/rules) · [Evaluation](https://www.kaggle.com/competitions/assignment-data-mining-261/overview/evaluation) · [Source code](src/paper_priority/) · [Reproduction guide](README.md) · [Final CSVs](reports/submissions/)
 
 ## Team and contributions
 
 **Kaggle team** — để em cố nha sếp (`17387203`, previously `Kunne Nguyen`).
 
-The team allocates equal project credit to all five members. The final review assignments are listed below.
+The five Kaggle members share project credit equally. The table records assigned responsibilities. The [Kaggle submission record](https://www.kaggle.com/competitions/assignment-data-mining-261/submissions) identifies team leader Bảo as the uploader of all three selected files. Phước contributed Package V2 (§5.2.5).
 
-| Team member | Student ID | Contribution | Assigned final checks |
+| Team member | Student ID | Contribution | Assigned responsibilities |
 |---|---|---:|---|
-| Nguyễn Trần Gia Bảo | `2352103` | 20% | Check the three- and five-encoder averages and the Science screening rule. |
-| Hồng Chấn Phước | `2352963` | 20% | Check the Package V2 predictions, ID alignment and final rank blend. |
-| Nguyễn Xuân Bách | `2352084` | 20% | Verify data cleaning, association rules and the supporting tables. |
-| Đào Văn Thanh Hải | `2352301` | 20% | Review clustering, feature construction and interpretation of the figures. |
-| Đặng Thế Lâm Anh | `2352027` | 20% | Verify validation metrics, error analysis and reproduction of the three CSVs. |
+| Nguyễn Trần Gia Bảo | `2352103` | 20% | Encoder averaging, Science screening and submission checks. |
+| Hồng Chấn Phước | `2352963` | 20% | Package V2, ID alignment and rank blending. |
+| Nguyễn Xuân Bách | `2352084` | 20% | Data cleaning, association rules and supporting tables. |
+| Đào Văn Thanh Hải | `2352301` | 20% | Clustering, feature construction and figure interpretation. |
+| Đặng Thế Lâm Anh | `2352027` | 20% | Validation metrics, error analysis and CSV reproduction checks. |
 
-The lecturer confirmed that the team could exchange solutions before merging its Kaggle entries and combine the two approaches (§5.2.5).
+The team reports that the lecturer approved the exchange of solutions before the Kaggle merger and the combination of the two approaches (§5.2.5).
 
-**Reproducible source** — [Kunneaa/data-mining](https://github.com/Kunneaa/data-mining), code commit `d9c200badc7f067bee8b7cfc331d51b3e394e148`. See README §4 for commands and SHA-256 checksums.
+**GitHub repository** — [https://github.com/Kunneaa/data-mining](https://github.com/Kunneaa/data-mining)
+
+**Final code commit** — [`d9c200badc7f067bee8b7cfc331d51b3e394e148`](https://github.com/Kunneaa/data-mining/commit/d9c200badc7f067bee8b7cfc331d51b3e394e148). See README §4 for commands and SHA-256 checksums.
 
 **Final selection on 2026-12-14** — AVG5S (`59823361`), Science (`59835117`) and Blend (`59784272`), all at seed 42. See §5.2.6 for the decision and §5.5 for the files.
 
 ## Executive Summary
-One researcher in logic programming, knowledge representation and verification wants a reading queue over 596 new papers: drop those not worth reading and rank the rest (§1). Labels follow the venue and the title words; paper content adds nothing measurable (§2–3, §5.2.1). Because the metric rewards exclusion more than ordering (§1.3), we stack association rules, clustering, ordinal classification and regression over features built inside each fold, and calibrate the exclusion cutoff on the metric itself (§4).
+A researcher needs a manageable reading list from 596 papers. For each paper we estimate the probability of a rating above 1 and the expected gain. The v4 reference averages both estimates to screen papers, then orders the selected papers by predicted gain. The final methods vary the screening rule or combine two ranked lists (§4.5). Ranking every paper with our v4 model scores `0.5324`. Filtering the same ranking raises the score to `0.6046`, at the cost of missing 269 worthwhile papers.
 
-The report baseline v4 scores `0.6046` on the `id >= 713` pool against `0.4917` for recommending everything. Fine-tuning a title encoder inside each fold produced the largest replicated improvement (F, about `+0.019` AUC for labels above 1). Most errors occur at the boundary between ratings 1 and 2 (§5.3).
-
-The selected set combines two ways of screening papers from the same five-encoder stack with a rank blend of AVG3 and Package V2. In paired simulations, replacing standalone F and AVG3 increased the expected best score of three by `0.001982` at the natural label mix and `0.002133` at 65% worthwhile. These gains satisfy the team's revised selection rule. The experiments reuse the same labelled pool, so the actual Private score remains uncertain (§5.2.6).
+AVG5S reduces those misses to 224. Science changes the screening rule while preserving AVG5S order. Blend combines the ranks of the three-encoder model and Package V2. The resulting lists contain 346, 346 and 340 papers. In paired simulations, the selected trio improves the expected best score over the preceding trio by `0.001982` at the observed training mix and `0.002133` under a 65% worthwhile scenario. That difference is small relative to the variation across 298-paper samples. Repeated use of the same labels and indirect dependencies in stacking limit what this comparison can establish (§5).
 
 ---
 
 ## 1. Problem Formulation and Domain Understanding
 
 ### 1.1 Stakeholder and Practical Reading Need
-A researcher in knowledge representation, logic programming and formal verification faces **3,090 candidate papers** from five venues (`ICLP`, `KR`, `LPNMR`, `CAV`, `LICS`) spanning 2016–2026. The recommender must (1) **filter out** irrelevant or non-paper entries (`Label = 1`, *"do not read"*) and (2) **bring high-interest papers forward** (`Label = 2..5`, by increasing preference) to the top of the reading queue.
+We infer an interest in knowledge representation, logic programming and verification from the rated titles and venues. The researcher faces **3,090 candidate papers** from five venues (`ICLP`, `KR`, `LPNMR`, `CAV`, `LICS`) spanning 2016–2026. The recommender must (1) **filter out** irrelevant or non-paper entries (`Label = 1`, *"do not read"*) and (2) **bring high-interest papers forward** (`Label = 2..5`, by increasing preference) to the top of the reading queue.
 
 ### 1.2 Inputs, Outputs, and Constraints
 - **Inputs:** bibliographic metadata (`id`, `title`, `venue`, `year`, `authors`, `doi`) of 2,494 labeled training papers (`Label` $\in \{1, 2, 3, 4, 5\}$) and 596 unlabeled test papers.
@@ -48,7 +48,7 @@ $$g_r = \frac{y_r - 1}{4} \in \{0, 0.25, 0.50, 0.75, 1.0\}, \qquad w_r = \frac{1
 
 $$Q = \frac{\sum_{r=1}^{m} w_r g_r}{\sum_{r=1}^{m} w_r}, \qquad R = \frac{\sum_{r=1}^{m} \mathbb{I}(y_r > 1)}{\sum_{i \in \text{split}} \mathbb{I}(y_i > 1)}, \qquad \text{Score} = \frac{2QR}{Q + R}.$$
 
-We implement the formula of the competition *Evaluation* page exactly (unit-tested in `tests/evaluation/`).
+We follow the [Evaluation specification](https://www.kaggle.com/competitions/assignment-data-mining-261/overview/evaluation) for scoring. Coverage counts recovered IDs with ratings 2–5. The introductory reference to title similarity does not enter the formula. An empty list, a split with no worthwhile papers or a zero component yields a score of zero. The implementation and tests are in [metric.py](src/paper_priority/modules/evaluation/metric.py) and [tests/evaluation](tests/evaluation/).
 
 **Implications for system design:**
 1. **Exclusion pays.** A recommended `Label = 1` paper adds $w_r$ to the denominator of $Q$ and nothing to the numerator. On the target pool `train[id >= 713]` (1,781 papers), a perfect order scores `0.5498` without exclusion and `0.7363` when `Label = 1` papers also get `priority = 0` (`+0.1865`).
@@ -65,10 +65,12 @@ We implement the formula of the competition *Evaluation* page exactly (unit-test
 | :--- | :--- | :--- |
 | Broken quoting in `Test.csv` | `pd.read_csv` fails: 34 titles and the multi-author lists contain unquoted commas (6 to 16 raw fields per line) | `parse_broken_test_csv` anchors each row on `id`, `doi` and the venue token followed by `year`; IDs match `Submission.csv` (`596/596`). The corrected `Test_fixed.csv` (on Kaggle since 2026-12-04) gives identical features |
 | Missing values, HTML | 192 of 2,494 training rows (`7.7%`) lack authors; 42 training and 15 test titles contain HTML entities | `has_no_author` flag (Insight 3); `html.unescape` + whitespace normalization |
-| Reused DOIs and URLs | 13 DOIs occur more than once; one CEUR URL is attached to 27 distinct papers (25 train, 2 test); two Semantic Scholar URLs link train/test pairs | DOIs mapped to their prefix (`ceur`, `s2`), never used as identifiers (§5.4 item 1) |
-| Duplicates and label noise | 6 titles occur more than once (16 rows, all in `train.csv`); 2 papers carry two different labels (`id=110`/`122`: `3` and `5`; `id=273`/`1341`: `4` and `3`); no paper is in both train and test | all rows kept: duplication bounds the label noise at 2 pairs |
+| Reused DOIs and URLs | 13 DOIs occur more than once; one CEUR URL is attached to 27 distinct papers (25 train, 2 test); two Semantic Scholar URLs link train/test pairs | The main stack uses prefix, subvenue and volume/chapter features. Paper IDs remain the row keys. Package V2 also uses DOIs to look up metadata (§6.5). |
+| Repeated titles | 5 exact title groups after cleaning (14 rows). A lowercase key with runs outside `[a-z0-9]` collapsed to a space gives 6 groups (16 rows), two with conflicting ratings. No normalized title spans train and test. | Keep all rows. A title match alone cannot establish identical papers or bound annotation noise. We check the fold impact in §5.1. |
 | Author name variants | 126 names differ only in letter case, 49 only by accents, 8 by hyphens or dots | lower-casing and the `A_norm` keys merge all but the accent variants; folding accents would add a training co-author to only 2 test papers |
 | Merged venues | `cav` holds 52 papers of the IEEE *Connected and Automated Vehicles Symposium* and 27 workshop papers; `kr` 20 papers with Springer DOIs; `lics` 15 later journal versions | `venue` kept as given; DOI-derived `subvenue` and `doi_prefix` features added (Insight 2) |
+
+**Title length.** The median cleaned title contains eight whitespace-separated words in both sets. The middle half spans six to ten words in each. Word n-grams capture short phrases, while character n-grams retain fragments of rare terms (§4.2).
 
 **Label imbalance and venue skew (Figure 1A).** The 2,494 training labels are `1`: `36.2%`, `2`: `20.6%`, `3`: `17.6%`, `4`: `14.7%`, `5`: `10.9%`. `lpnmr` (`18.1%` Label 1) and `iclp` (`25.7%`) are favored, whereas `cav` (`45.7%`) and `lics` (`47.7%`) are nearly half "do not read".
 
@@ -80,18 +82,18 @@ We implement the formula of the competition *Evaluation* page exactly (unit-test
 
 ## 3. Insights from Domain and Data Analysis
 
-1. **Insight 1 — Sampling shift (Figure 1B).** IDs follow venue blocks and non-increasing `year`. The 713 papers with `id < 713` (all `iclp`, the most recent `kr`) are all in `train.csv` (`25.2%` `Label = 1`); every test paper lies in `id >= 713`, where `Label = 1` rises to **`40.6%`** (worthwhile rate `59.4%`). We train on `id < 713` with weight `0.7` (`+0.0048` CV over weight `0.0`) but score and calibrate only on `id >= 713`.
+1. **Insight 1 — Sampling shift (Figure 1B).** IDs group papers into venue and year blocks. The 713 papers with `id < 713` (all `iclp` and the most recent `kr` papers) are all in `train.csv` (`25.2%` `Label = 1`); every test paper lies in `id >= 713`, where the **labelled** share with `Label = 1` rises to **`40.6%`** (worthwhile rate `59.4%`). We train on `id < 713` with weight `0.7` (`+0.0048` CV over weight `0.0`) but score and calibrate only on `id >= 713`.
 2. **Insight 2 — Sub-venues inside `doi`.** In `cav`, the IEEE CAVS papers (42 train / 10 test) have mean `Label = 3.048`, against `2.034` for `cav_springer` and `1.111` for `cav_ceur`.
 3. **Insight 3 — Co-authors.** After name normalization (`A_norm`), **`434 / 596` (`72.8%`)** test papers share an author with `train.csv` (`413` by exact match); papers without authors (`6.96%` of `train[id >= 713]`, `6.88%` of `Test.csv`) are worthwhile only `42.7%` of the time.
 4. **Insight 4 — Sessions and front matter.** Neighbouring IDs within a `(venue, year)` block mirror conference sessions (lag-1 `Label` autocorrelation **`0.2308`**); front-matter records, detected from the title (`is_frontmatter`), are **`74 / 74` `Label = 1`** in `train.csv`, and `Test.csv` has 15.
-5. **Insight 5 — `Test.csv` is a uniform ~25% sample of `id >= 713`** (`596 / 2,377`), with even rates across venues (`23.6%` to `27.2%`), years and positions (lag-1 `is_test` autocorrelation `0.0308`). We therefore **assume** that the Public and Private halves share the `59.4%` worthwhile rate. This is an assumption, not an observation: Public scores of v4 (`0.65318`, `+1.7` std above the 298-split simulation) and earlier keep-`0.96`/`1.00` files (`0.60279`/`0.60002`) exceed what CV predicts, so the true rate may be higher. Until 2026-12-13 the file F at `keep = 0.64` covered this possibility. The selected trio keeps 340–346 of 596 papers (57–58%). A keep-0.64 alternative performed better in the 65% scenario (§5.2.6).
+5. **Insight 5 — Visible sampling pattern.** Test papers account for 596 of 2,377 rows in the eligible ID range. The fraction varies from 23.6% to 27.2% across venues. The lag-1 autocorrelation of the test indicator is 0.0308. These observations motivate interleaved validation folds. They cannot establish random sampling or reveal the hidden label mix. We use the observed 1,058 / 1,781 worthwhile rate (59.4%) as a working assumption and test a higher rate of 65% (§5.2.6).
 
 **From observations to design decisions.** The table separates what we measured from what we had to assume (the test labels are hidden), and points to where each decision is tested.
 
 | # | Observation (measured) | Assumption it relies on | Design decision | Tested in |
 | :---: | :--- | :--- | :--- | :--- |
 | 1 | `id < 713` is train-only and has fewer `Label = 1` papers (`25.2%` vs `40.6%`) | test papers come from the same population as `train[id >= 713]` | score and calibrate only on `id >= 713`; train on `id < 713` with weight `0.7` | Insight 1 (`+0.0048` over weight 0) |
-| 2 | the test set is a uniform `25%` sample across venues, years and positions (lag-1 `is_test` autocorrelation `0.03`) | Public and Private are random halves with the same label mix (`59.4%` worthwhile) | random stratified CV; 298-paper split simulation as the Private estimate | §5.1, §5.2.2 (cutoff under `65%` worthwhile), §5.2.4 (pseudo-test `0.6109` vs simulation `0.6186`) |
+| 2 | the visible test share is close to 25% across venues | a random half of a similar population is a useful proxy | random stratified CV; 298-paper split simulation as the Private estimate | §5.1, §5.2.2 (cutoff under `65%` worthwhile), §5.2.4 (pseudo-test `0.6109` vs simulation `0.6186`) |
 | 3 | venue, sub-venue and DOI prefix move the `Label = 1` rate from `18%` (`lpnmr`) to `48%` (`lics`) | venue is a prior; title words decide within a venue | venue / sub-venue / DOI-volume encodings; venue and DOI items in the transactions | §5.2 ablation, Figure 5 |
 | 4 | neighbouring ids share labels (lag-1 autocorrelation `0.23`); front matter is `74/74` `Label = 1` | ids follow conference sessions | session smoothing features; rule-based exclusion of front matter | §4.3, §5.3 |
 | 5 | `72.8%` of test papers share an author with train (after name normalization); papers without authors are worthwhile only `42.7%` of the time | the researcher follows people as well as topics | co-author propagation features; `has_no_author` flag | §5.2 ablation |
@@ -102,11 +104,11 @@ We implement the formula of the competition *Evaluation* page exactly (unit-test
 
 ## 4. Solution Design and Implementation
 
-The v4 pipeline (package `src/paper_priority/`, entry point `uv run paper_priority`) combines **all four CO3029 Data Mining approaches** with cited pretrained title embeddings in a two-level stack. Section 5.1 describes the limits of the local evaluation.
+All three submissions extend v4, the default pipeline in `src/paper_priority/`. Sections 4.1–4.4 describe its four course methods and the reference cutoff. Section 4.5 traces each final file from the common stack to the exported priorities.
 
 ### 4.1 Pillar 1 — Frequent Itemsets & Association Rule Mining (`reports/tables/association_rules.csv`, `reports/tables/itemset_rules.csv`)
 - **Transactions** over title 1–2-grams (`min_df=8`), `venue` and `doi_prefix` (`X_trans`).
-- **Rule features of the submitted pipeline (1-itemsets).** Inside each CV fold (`ref_idx` only), the rules `item → {Y > 1}`, `item → {Y ≥ 4}` and `item → {Y = 1}` get a Bayesian-smoothed confidence (prior weight 8; item count between 6 and 40% of the fold); the gain over the prior, averaged over a paper's items, gives four features (`rule_pos_score`, `rule_high_score`, `rule_neg_score`, `rule_mean_gain`).
+- **Rule features of the submitted pipeline (1-itemsets).** Inside each CV fold (`ref_idx` only), the rules `item → {Y > 1}`, `item → {Y ≥ 4}` and `item → {Y = 1}` get a Bayesian-smoothed confidence (prior weight 8; item count between 6 and 40% of the fold); we average each positive excess above its class prior over the paper’s items. A fourth feature averages smoothed expected gain. Items outside the support range contribute zero excess and the prior gain.
 
   Mined on all training papers for interpretation, 1–2-item rules are directly readable (Figure 4B): `{answer & doi_10.24963}` is `100%` Label 4–5 (`lift = 3.90x`), `{proceedings}` `100%` Label 1.
 - **Frequent 1–3-itemsets with Apriori (`featurize/itemsets.py`; Agrawal & Srikant, VLDB 1994).** A triple is counted only if its three sub-pairs are frequent, and n-grams sharing a word (`set`, `answer set`) never share an itemset, a constraint closed under subsets, so the pruning stays valid. Over the training papers (count ≥ 10): **400 items, 873 pairs, 1,049 triples**.
@@ -133,27 +135,39 @@ The v4 pipeline (package `src/paper_priority/`, entry point `uv run paper_priori
 - **Level-1 text models (`fit_predict_level1_block`):**
   - *Sparse TF-IDF (`X_text`)*: 4 ordinal `LogisticRegression(C=1.2)` for $P(Y > k), k \in \{1..4\}$ + 2 `Ridge` ($\alpha=2.5$ gain, $\alpha=3.0$ worthwhile).
   - *Pretrained title embeddings* (`all-MiniLM-L6-v2` + `BAAI/bge-small-en-v1.5`, 768-d, cached in `artifacts/title_embeddings_cache.npz`): `"VENUE: clean_title"` through a pure-NumPy Transformer forward pass (mean pooling for MiniLM, CLS for BGE), with 4 ordinal `LogisticRegression(C=0.6)` + 2 `Ridge` ($\alpha=12.0, 15.0$).
-  - *Joint representation* (`X_joint = [X_text, 0.35 * X_emb]`): `LogisticRegression(C=0.8)` for $P(Y > 1)$ and `Ridge(4.0)` for the expected gain. Level-1 test predictions average the CV fold models and a full-train fit 50/50.
-- **68 meta-features:** 60 core features (14 Level-1 OOF outputs; 39 fold features from `compute_cross_features`: rule scores, cluster encodings, TF-IDF centroids and top-20 k-NN, exact and normalized co-author graphs, venue / sub-venue / DOI-volume / session smoothing; 7 embedding centroid and top-20 cosine k-NN features) and 8 metadata features (`year`, `title_len`, `is_s2`, `is_ceur`, `is_frontmatter`, `has_no_author`, `vy_dist_end`, `vy_rel_id`).
+  - *Joint representation* (`X_joint = [X_text, 0.35 * X_emb]`): `LogisticRegression(C=0.8)` for $P(Y > 1)$ and separate Ridge regressions for gain (alpha 4) and worthwhile status (alpha 4). The joint worthwhile score averages the logistic and Ridge outputs. Level-1 test predictions average the CV fold models and a full-train fit 50/50.
+- **68 v4 meta-features:** 60 core features (14 Level-1 OOF outputs; 39 fold features from `compute_cross_features`: rule scores, cluster encodings, TF-IDF centroids and top-20 k-NN, exact and normalized co-author graphs, venue / sub-venue / DOI-volume / session smoothing; 7 embedding centroid and top-20 cosine k-NN features) and 8 metadata features (`year`, `title_len`, `is_s2`, `is_ceur`, `is_frontmatter`, `has_no_author`, `vy_dist_end`, `vy_rel_id`).
 - **Level-2 (3×5 repeated CV, 15 folds):** `HistGradientBoosting` (100 iterations, 10 leaves, `min_samples_leaf=35, l2=8.0`), regularized `XGBoost` (180 trees, `max_depth=3, min_child_weight=20, reg_lambda=8.0`) and a linear meta-stacker (`Ridge(50.0)` / `LogisticRegression(C=0.4)` on the 60 core features), blended `0.10` joint + `0.20` HGBDT + `0.25` XGBoost + `0.45` linear stacker.
 
 ### 4.4 Metric-Driven Post-Processing (`priority = 0` Calibration)
-The cutoff is calibrated on `id >= 713` against the full validation and 298-paper split simulations (Figure 2). The calibrated policy **`beta = 0.50`, `keep_ratio = 0.56`** weights $\hat{g}_i$ and $\hat{w}_i$ equally in the exclusion score and orders the kept papers by $\hat{g}_i$ alone. The 15 front-matter test papers and the papers below the cutoff get `priority = 0.0` (`262` excluded); the other `334` (`56.0%`) are mapped uniquely into `[1.000000, 10.000000]`.
+The v4 cutoff is calibrated on `id >= 713` against the full validation and 298-paper split simulations (Figure 2). The calibrated policy **`beta = 0.50`, `keep_ratio = 0.56`** weights $\hat{g}_i$ and $\hat{w}_i$ equally in the exclusion score and orders the kept papers by $\hat{g}_i$ alone. The 15 front-matter test papers and the papers below the cutoff get `priority = 0.0` (`262` excluded); the other `334` (`56.0%`) are mapped uniquely into `[1.000000, 10.000000]`.
 
 ![Relevance-Coverage Sensitivity Curve](reports/figures/fig2_metric_sensitivity_curve.png)
 
 *Figure 2 — relevance $Q$, coverage $R$ and the score as functions of the share of papers recommended (out-of-fold predictions on `id >= 713`); dotted: mean over 200 simulated 298-paper splits. Keeping fewer papers raises $Q$ and lowers $R$; the score stays within about `0.01` of its peak between roughly 45% and 65% and peaks at the calibrated 56%.*
+
+### 4.5 From the common stack to each final CSV
+
+All three configurations add 13 columns from centered, normalized E5-large title embeddings and four averaged ordinal probabilities to the 68 v4 features. The linear stacker uses 77 core features. The tree models also see eight static columns, for 85 in total. Each fine-tuned encoder learns four thresholds within the training part of each fold. Five internal fits each reserve one fifth for early stopping. The title models use 64 tokens, batches of 32 and at most eight epochs with patience two (`scripts/build_ft_title_oof.py`). We average their outputs, then average encoders per threshold. The held-out labels do not drive early stopping.
+
+| File | Input to Level-2 | How papers enter and move through the queue |
+|---|---|---|
+| AVG5S | BGE-small, BGE-base, DeBERTa-v3, SPECTER2 and SciBERT | Keep the top 58% by stack worthwhile score, then remove front matter and order by gain. |
+| Science | Same five encoders and stack | Screen at 58% with half the stack score and a quarter each from SPECTER2 and SciBERT. Keep the AVG5S gain order. |
+| Blend | AVG3 uses the first three encoders | Screen AVG3 at 54%. Fit the Package V2 combiner on the cached outputs of 27 models. Align the lists by ID and average percentile ranks (50/50). |
+
+For Blend, zeros share the lowest rank in each list. We skip joint exclusions and break exact rank ties in favor of AVG3 priority. AVG3 keeps 322 papers and Package V2 keeps 358, so their mean sets a budget of 340. The exporter assigns positive priorities from 10 down to 1 along that ordering. Sections 5.2.5–5.2.6 document how we chose these variants.
 
 ---
 
 ## 5. Method Evaluation, Error Analysis, and Fairness
 
 ### 5.1 Validation Design, Sampling Bias & Fairness
-- **Course baseline.** The official Public baseline is `0.60953`. The local comparison below uses the recommend-all policy.
+- **Baseline.** We compare against recommending every paper at the same positive priority. The evaluator breaks these ties by ascending ID as text. This policy uses exactly the same rows and metric as the learned methods. The course Public benchmark applies separately under Rules §4.
 - **Protocol:** **3×5 repeated stratified cross-validation** (`15` folds, `seed=42`, stratified by `venue + Label`) over all 2,494 training papers (`id < 713` weighted `0.7`); **the primary metrics use the 1,781 target-population papers (`id >= 713`)**.
 - **Tuning and nesting:** only the exclusion cutoff is tuned inside a run (`select_cutoff`: `beta ∈ {0, 0.25, 0.5}` × keep `0.50–0.64`, best mean over 200 simulated 298-paper splits). Choosing it inside a 5-fold nested CV gives **`0.6032`** against `0.6046` in-sample; nesting the full procedure (`run_nested_cutoff_procedure`, keep applied within each held-out fold as on the test file) also gives `0.6032` at seed 42 and is `0.0020 / 0.0029 / 0.0073` below the in-sample split simulation at seeds 42 / 43 / 44.
 - **Hand-set choices:** the settings of §4.3, the weight `0.7` and the boundary `id >= 713` were set by hand on the same pool, without a logged search, and frozen at v4 (2026-11-18), so these estimates reflect choices made on this pool. Halving or doubling each hand-set group moves mean `AUC(y>1)` and Priv-298 by at most `0.003` (13 variants, Appendix C): v4 sits on a flat region.
-- **Splits and related papers:** random stratified folds put papers of the same volume, session or author group on both sides of a split, as in the task itself: test papers are interleaved with training papers in the same volumes and sessions (Insight 5). A split grouped by volume or author would be harder than the task and would understate the session and co-author features; it would suit a test set drawn by group, which the uniform test rates argue against. No title occurs in both train and test, and DOIs are reduced to their prefix (§2.1).
+- **Splits and related papers.** Test and train papers share authors and proceedings volumes. The main stack uses row-level folds to model this setting. At seed 42 all six repeated normalized title groups span folds in each repeat. Five of the 16 affected rows enter the scoring pool. This can inflate local estimates. Package V2 groups normalized titles within its own five folds. We align the branches by ID and score the same rows, although their fitting partitions differ. Holding out whole authors or volumes would test transfer to unfamiliar groups.
 - **Relevance versus coverage** (out-of-fold, `id >= 713`):
 
   | Policy | Score | $Q$ (relevance) | $R$ (coverage) | Papers kept |
@@ -201,7 +215,7 @@ Seven Level-2 or list-level variants (ranking objectives, Burges, 2010; ordinal 
 #### 5.2.1 Stronger Title Encoders and Paper Content
 Each frozen-encoder candidate is one extra 13-column block (4 ordinal `LogisticRegression` + 2 `Ridge` Level-1 outputs and 7 top-20 cosine k-NN features); a fine-tuned candidate adds four out-of-fold `P(y>k)` columns. All ran with the full protocol. Appendix A summarises the results. Sections 5.2.5 and 5.2.6 explain the later selection rules.
 
-- **Title, not content.** Abstract, TLDR and SPECTER2 blocks reach block AUC `0.62`–`0.68` against `0.77`–`0.78` for titles; they add at most `+0.0023` AUC alone and `+0.0006` on top of e5-large. The annotator apparently judged papers by title and venue.
+- **Title signals were stronger.** Abstract, TLDR and SPECTER2 blocks reach block AUC `0.62`–`0.68` against `0.77`–`0.78` for titles; they add at most `+0.0023` AUC alone and `+0.0006` on top of e5-large. The measurements describe predictive utility. They cannot reveal how the annotator read a paper.
 - **Off-the-shelf encoders give small gains.** `intfloat/e5-large-v2` on titles is the best single block (`+0.0083` AUC over v4, positive in every seed) but stays below the `+0.010` threshold. Qwen3-Embedding 0.6B and 4B, much stronger on public benchmarks, do not beat it. Large encoders crowd all titles into a narrow cone (mean pairwise cosine `0.80` for gte-large, `0.20` for MiniLM), so every extra block first subtracts the mean embedding.
 - **T2 meets the rule but does not replicate.** e5-large + Qwen3-Embedding-4B with the regularisation chosen inside each fold gains `+0.0132` AUC and `+0.0071` Priv-298 over v4, and again on the unused seeds 45–47. On the 713 early papers its gain over e5-large is `−0.0002`, and on the Public board it scored `0.0099` below e5-large where a paired simulation expected `+0.0051 ± 0.0059` (`reports/tables/public_vs_cv.csv`).
 - **F is the only large gain that replicates.** `BAAI/bge-small-en-v1.5` is fine-tuned inside each of the 15 folds: the fold's training rows are split into five parts, five encoders are each trained on four parts and stopped early on the fifth, and their mean predicts the fold's evaluation rows. At seeds 42 / 43 / 44 it adds `+0.0181 / +0.0193 / +0.0190` AUC over the e5-large configuration (corrected `p = 0.0009 / 0.0005 / 0.0002`) and `+0.0057 / +0.0091 / +0.0079` on the split simulation, and as much on the unused seeds 48–50. The gain appears in every venue and is largest where the stack was weakest (`lics` `0.732 → 0.763`). On the early papers it is smaller, `+0.0065 ± 0.0051` (ICLP `+0.0040`, KR `+0.0140`; `reports/tables/early_rows_check.csv`).
@@ -232,11 +246,11 @@ The refinements of §4.1–4.2 (6 itemset and 4 topic columns, computed per fold
 
 #### 5.2.4 Pseudo-Test of the Whole Pipeline
 Test rows take their fold features from the whole training set, out-of-fold rows from the 80% reference of their fold, a difference the cross-validation cannot see. We therefore built a **pseudo-test** (`scripts/pseudo_test.py`): hide the labels of one stratified quarter of the pool (445–446 papers), run the whole pipeline with that quarter as the test set and score it with the competition metric, for 4 quarters × seeds 42 / 43 / 44.
-- **End-to-end estimate.** The submitted code path scores `0.6109 ± 0.0104` over the 12 quarters (with 18% fewer training papers), close to the Private-298 simulation (`0.6186 ± 0.0209`), which supports that simulation as an estimate for the hidden Private split.
+- **End-to-end estimate.** The v4 code path scores `0.6109 ± 0.0104` over the 12 quarters (with 18% fewer training papers), close to the Private-298 simulation (`0.6186 ± 0.0209`), which provides a historical check on v4. The three final pipelines have no equivalent outer check.
 - **No asymmetry effect.** Averaging the test features over the five fold references instead changes the score by `−0.0001` on average, with both signs within every seed, so the default is kept.
 
 #### 5.2.5 Blend with a Teammate's Second Pipeline
-Hồng Chấn Phước developed Package V2 independently within our course team. With the lecturer’s approval, the team shared its code and predictions on 2026-12-12 and merged the Kaggle entries on 2026-12-13.
+Hồng Chấn Phước developed Package V2 independently within our course team. The team reports receiving the lecturer’s approval for this specific collaboration. The members exchanged code and predictions on 2026-12-12 and merged the Kaggle entries on 2026-12-13. This chronology matters under Assignment Rules §7 and Kaggle Foundation Rules §5 and §6.
 
 Package V2 learns weights for 27 models, including TF-IDF and metadata models, LightGBM, CatBoost, XGBoost, a multi-task MLP and ten fine-tuned encoders (SPECTER2, SciBERT, bge-large, e5-large and UAE-large). The encoders use titles alone or with paper context. Package V2 also uses abstracts, topics, keywords and authors from OpenAlex and Crossref (§6.5).
 
@@ -300,7 +314,24 @@ Of 12,000 paired draws, 6,224 improved, 3,886 tied and 1,890 declined. The keep-
 
 **Reproduction.** README §4 reproduces the selected CSVs from frozen caches. Science and AVG5S share the same stack diagnostics, with the Science score logged separately. The three-seed comparison used local experiment archives. The packaged seed-42 files suffice to verify the submissions, while repeating the selection study requires the archived predictions for the other seeds and methods.
 
-### 5.3 Representative Error Analysis (`reports/tables/error_analysis.csv`)
+**Sensitivity to the unknown label mix.** In a follow-up check we reweighted labelled rates to the visible test composition. Matching venues gives 59.83%, and matching venue and year gives 59.98%. Matching venue and within-venue score quintiles gives 61.96% with five-encoder probabilities and 61.63% with stack probabilities. These estimates require stable within-group rates. Out-of-fold and test scores may differ systematically. None of these estimates uses Public scores, hidden membership or test labels.
+
+With AVG5S and Blend fixed, replacing Science by the 64% screen changes the simulated best score by −0.000092 under venue/year matching, +0.000411 under encoder-score matching and +0.000335 under stack-score matching (4,000 paired batches per seed and scenario, averaged over seeds 42–44). At seed 42 the 64% screen wins all three of those checks. The direction changes across seeds for venue/year matching. We retained the set because the alternative did not win consistently across assumptions. This is a sensitivity analysis on reused data.
+
+### 5.3 Representative Error Analysis
+
+**Final policies at seed 42.** We score the same 1,781 labelled rows and use the final screen or rank blend for each method. FP counts rating-1 papers kept. FN counts worthwhile papers excluded. The last column is a subset of FN. Counts in this table refer to the labelled pool, separate from the 596 test papers.
+
+| Policy | Score | Q | R | Kept | FP | FN | Missed ratings 4–5 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| v4 reference | 0.6046 | 0.5084 | 0.7457 | 996 | 207 | 269 | 21 |
+| AVG5S | 0.6196 | 0.5104 | 0.7883 | 1,033 | 199 | 224 | 17 |
+| Science | 0.6164 | 0.5088 | 0.7817 | 1,033 | 206 | 231 | 16 |
+| Blend | 0.6185 | 0.5211 | 0.7609 | 988 | 183 | 253 | 18 |
+
+AVG5S recovers 45 additional worthwhile papers compared with v4 while admitting eight fewer rating-1 papers. Science swaps 47 papers at the same list size. It adds 24 worthwhile papers and drops 31, yet misses one fewer highly rated paper. Blend has the highest relevance and the fewest false positives of the three. Its shorter list costs 29 worthwhile papers relative to AVG5S. CAV and LICS account for 196 of 224 misses for AVG5S, 201 of 231 for Science and 231 of 253 for Blend. These venue differences matter because a single threshold can hide useful papers in less favored subjects.
+
+The following detailed breakdown uses the v4 reference and [its error table](reports/tables/error_analysis.csv).
 **Where the errors are.** v4's out-of-fold predictions and cutoff by subgroup (`id >= 713`; the score is the metric restricted to the subgroup; `reports/tables/subgroups.csv` from `scripts/subgroup_diagnostics.py`):
 
 | Subgroup | Papers | Worthwhile | Kept | AUC(y>1) | Score | Worthwhile excluded | `Label = 1` kept |
@@ -331,7 +362,7 @@ The model almost never drops a paper that the reader rates 4 or 5. Its errors si
 
 AVG3 showed the same pattern (`0.727 / 0.834 / 0.928 / 0.975`). To reproduce these diagnostics, use `PAPER_PRIORITY_ANALYSIS=1` with `configs/blend-avg3-pkgv2.env` and run the same script in the same temporary reports directory. The analysis tables cover AVG3 before rank blending.
 
-The line between "do not read" and "lowest priority" is the judgement one reader is least likely to repeat (§6.1), so we read the remaining error as label noise more than as a missing feature. This is an interpretation, not a measurement.
+The boundary between ratings 1 and 2 may reflect both limited metadata and an inconsistent preference. The two conflicting title groups cannot separate these explanations. A second set of ratings from this reader would help quantify repeatability.
 
 **What the 1↔2 boundary costs (`reports/tables/exclusion_oracle.csv`).** Same predictions and order, exclusion decisions corrected on the whole pool:
 
@@ -343,9 +374,7 @@ The line between "do not read" and "lowest priority" is the judgement one reader
 
 The boundary between ratings 1 and 2 accounts for `0.093` of the `0.119` that perfect exclusion would add on this pool.
 
-**Is it the cutoff or the titles?** For an F-type metric, one threshold on a score calibrated given all features is optimal; group thresholds help only where the score is miscalibrated within a group (Lipton et al., 2014). Given the selection score, venue adds no information about `y > 1` (likelihood-ratio `p = 0.23`; venue × score interaction `p = 0.017`; `reports/tables/venue_calibration.csv`, `venue_models.csv`), and per-venue offsets fitted out of fold change the score by `+0.0001 ± 0.0003`, offsets and slopes by `−0.0015 ± 0.0004`.
-
-A TF-IDF probe trained on one venue is worse on it than one trained on all venues (`lics` AUC `0.637` vs `0.672`, `cav` `0.711` vs `0.740`; with venue-specific feature copies `0.662` and `0.735`), the case in which venue-specific models are not expected to help (Daumé III, 2007). The `lics`/`cav` gap is a limit of what their titles reveal, not a missing venue adjustment.
+**Would venue-specific cutoffs help?** The offset-only likelihood-ratio test gives `p = 0.23`. The venue-by-score interaction gives `p = 0.017`, so slopes may differ. The predictive test is less promising. Per-venue offsets change out-of-fold score by `+0.0001 ± 0.0003`. Adding slopes changes it by `−0.0015 ± 0.0004` (`venue_calibration.csv`). A TF-IDF classifier trained on one venue also trails the pooled classifier in LICS (AUC 0.637 vs 0.672) and CAV (0.711 vs 0.740). We kept the shared rule. These checks do not rule out better features for these venues.
 
 **Representative cases.** Top-ranked `Label = 1` papers match positive topics and active co-authors (`id=1763`, *PAYNT*, `pred_worth=0.9353`; `id=1727`, *Trainify*); excluded `Label >= 4` papers are niche or keyword-poor (`id=2995`, `lics` proof complexity; `id=3049`, *"Duality in Computer Science."*, `Label=5.0`; `id=1926`, *"The Move Prover."*, no authors).
 
@@ -353,7 +382,7 @@ A TF-IDF probe trained on one venue is worse on it than one trained on all venue
 
 #### Data Mining Techniques Applied vs Scope Boundaries
 - **Applied:** the four CO3029 approaches (§4.1–4.3), plus similarity search and graph propagation (top-20 cosine k-NN, co-author propagation `A_mat @ C_mat`, `id`/`doi_chap` smoothing) and rule-based noise filtering (`is_frontmatter`).
-- **Omitted, with evidence:** collaborative filtering (a single annotator); itemsets of 4+ items (3-itemsets already rarely beat their subsets, §4.1); deep, `MLP` or `ExtraTrees` stacks (higher variance across multi-seed nested CV than linear + regularized GBDT); paper content (§5.2.1).
+- **Omitted, with evidence:** collaborative filtering (a single annotator); itemsets of 4+ items (3-itemsets already rarely beat their subsets, §4.1); deep, `MLP` or `ExtraTrees` stacks (higher variance across multi-seed nested CV than linear + regularized GBDT); standalone content blocks for AVG5S and Science (§5.2.1). Blend retains the metadata used by Package V2 (§5.2.5).
 
 #### Current Issues & Limitations Tracked
 1. **Shared DOIs:** prefix mapping blocks URL-to-label leakage, but the shared CEUR link still groups unrelated papers in the volume features; masking DOIs shared by several titles (`dup_or_missing_doi`) improves a 5-fold linear stacker slightly (`AUC: 0.7972 -> 0.7977`).
@@ -374,32 +403,20 @@ The three selected CSVs are preserved in `reports/submissions/`. README §4 list
 | `2026-12-14-avg5s-s42.csv` (AVG5S, 346 recommended) | `59823361` · 2026-12-14 | `0.67189` | **final set** |
 | `2026-12-14-avg5s-science-s42.csv` (Science, 346) | `59835117` · 2026-12-14 | `0.67384` | **final set** |
 | `2026-12-13-blend-avg3-pkgv2-s42.csv` (blend of AVG3 and Package V2; 340 recommended) | `59784272` · 2026-12-13 | `0.67286` | **final set** |
-| `2026-12-03-f-avg3-s42.csv` (AVG3; 322) | `59323710` · 2026-12-04 | `0.66310` | selected until 2026-12-14 |
-| `2026-11-25-e5-bgeft-keep058.csv` (F; 346) | `58870182` · 2026-11-25 | `0.66474` | selected until 2026-12-14 |
-| `2026-11-25-e5-bgeft-keep064.csv` (F, `keep = 0.64`; 381) | `58878143` · 2026-11-25 | `0.66452` | selected until 2026-12-13 |
-| `2026-11-18-v4-keep056.csv` (v4; 334) | `58539814` · 2026-11-19 | `0.65318` | selected until 2026-11-25 |
-| `2026-11-19-e5ext-keep056.csv` (e5-large + DOI metadata) | `58546335` · 2026-11-19 | `0.66229` | selected until 2026-12-04 |
-| `2026-11-24-e5-qwen4b-tuned-keep056.csv` (T2) | `58827094` · 2026-11-24 | `0.65290` | selected until 2026-11-25 |
-| `2026-11-20-e5large-keep060.csv` | `58604346` · 2026-11-20 | `0.65293` | selected until 2026-11-24 |
-| `2026-11-19-e5large-keep056.csv` | `58545456` · 2026-11-19 | `0.66278` | not selected |
 
-Three uploads of 2026-11-18 (Public `0.61467`, `0.60279`, `0.60002`) came from code versions that are no longer in the repository. Other trials, their identifiers and hashes appear in [`docs/public-observations.md`](docs/public-observations.md). The team's Kaggle page also holds uploads that were not built with this repository: those of the other members, whose Kaggle entries were merged into the team. These include the original Package V2 (`59538092`, Public `0.67483`, §5.2.5). The later blend before cutoff (`59835154`, Public `0.67619`) remained a trial (§5.2.6).
+We verified all three downloads against the tracked files by byte comparison. Each contains exactly the 596 official IDs in template order, with a unique positive priority in [1, 10] for every recommended paper and zero for all others. The [trial log](docs/public-observations.md) records other uploads. Section 5.2.2 tracks earlier selections. The trial combining AVG5S and Package V2 before screening scored 0.67619 on Public. We retained the trio assessed in §5.2.6.
 
 ---
 
 ## 6. Conclusions, External Citations, and Future Directions
 
 ### 6.1 What the Evidence Supports
-- **Exclusion is the lever** (§1.3, §5.1): for this reader, what not to read matters more than the order of the rest.
-- **Labels follow title and venue, not paper content** (§5.2.1), and a title encoder fine-tuned on the labels inside each fold reads clearly more from the same titles than linear models on frozen embeddings do; co-authors help on their own but are redundant once title and venue are known (§5.2), and richer mining of the same metadata does not move the stack (§5.2.3).
-- **The taught approaches work through stacking, and overlap** (§5.2): each alone beats the baseline (clustering only slightly) and together they are best; the mining results stay interpretable (Figures 4–5).
-- **Historical estimates:** nested cutoff, split simulation and pseudo-test agree (§5.1, §5.2.4), but the other choices were set by hand on the same pool, and each Public score (`0.600`–`0.669` across our uploads to 2026-12-03) is one draw of a 298-paper half.
 
-  A replication on the 713 training papers outside the primary scoring pool separates the extensions without the leaderboard: the e5-large and fine-tuned blocks keep a gain there, while T2 — where the pool and the Public board disagree most — does not (§5.2.1), and neither do the two candidates with more fine-tuned encoders, uploaded only as Public observations after their rejection (F2 and F3, Appendix A).
-- **Part of the error is probably irreducible:** in a re-rating study only `35%` of users gave the same rating to the same item every time (Jasberg & Sizov, 2017); with two conflicting duplicates (§2.1), this ceiling cannot be estimated for our annotator.
+The largest change in the original pipeline comes from screening. On the labelled pool, ordering all papers improves the score by 0.0407 over recommending everything in ID order. Exclusion adds a further 0.0722. Title and venue features have stronger standalone predictive value than the abstract blocks we tested. Only the fine-tuned BGE-small extension met the stricter replication requirement with a large gain (§5.2.1). The selected trio met a later, weaker decision rule. Neither the paired simulations nor the Public results establish superiority on unseen labels.
 
 ### 6.2 Connection to the Reading Need
-The submitted queue drops `44%` of the catalog. Relevance along the queue rises from `0.326` (everything, in arbitrary order) to `0.508`, while three quarters of the worthwhile papers stay in it (`R = 0.746`). The quarter that is lost comes mostly from `lics` and `cav` (`249` of `269` papers, §5.3): theory and verification papers whose titles look like those the reader skips.
+
+The selected lists spare the reader 250–256 of 596 papers. AVG5S recovered the most worthwhile papers during local evaluation. Blend offered the highest average discounted gain. Science tested a different boundary on the same ordered list. Given the missed CAV and LICS papers, a practical interface should allow the reader to skim excluded items and restore papers of interest.
 
 ### 6.3 What May Generalize, and What Is Specific
 - **Likely to generalize:** separating an exclusion score from an ordering score and calibrating the cutoff on the metric itself (any metric that trades relevance against coverage); label-flip tests for individual features and the full stack; a pseudo-test for changes that only touch test rows; choosing final submissions by the simulated expected maximum instead of the Public board.
@@ -413,12 +430,14 @@ The submitted queue drops `44%` of the catalog. Relevance along the queue rises 
 - **Limits of the evidence for F.** Most of it comes from the same pool as every other number here, and T2 shows that a confirmation on new seeds does not protect against that. On the early papers F's gain is positive in every venue but smaller than on the pool (§5.2.1). F has not been through the pseudo-test of §5.2.4, which needs the encoder fine-tuned again for every hidden quarter.
 
   From 2026-11-25 to 2026-12-12 a candidate therefore had to pass the corrected test at `0.05` divided by the number of configurations already measured on the pool and to show a positive gain on the early papers (`scripts/compare_runs.py --tested` and `scripts/early_rows_check.py`, both at commit `b9946fc`); F passes this stricter rule (corrected `p ≤ 0.0009` against `0.05 / 31`) and T2 does not. On 2026-12-13 the team relaxed the rule to a positive paired gain at all three seeds. Blend entered on 13 December. AVG5S and Science entered on 14 December under the paired set comparison (§5.2.5–5.2.6).
-- **Split noise and the final rank.** One leaderboard half has 298 papers (simulated std `≈ 0.02`). On 2026-12-08 the Public leaderboard listed 36 entries, and the ranking bands of the course (Rules §4) change at ranks 4, 8, 11, 15, 18 and 22, where the Public scores were `0.67698`, `0.67191`, `0.67072`, `0.66800`, `0.66547` and `0.65849`. Ranks 8 and 18 are `0.0064` apart, a third of that std, so the Private rank inside this range depends mostly on which 298 papers were drawn. No model or cutoff was tuned on the Public score (§5.2.2; §5.2.5 describes what was known when the blend was selected).
-- **Next steps.** The pseudo-test for F, and an LLM relevance score built only from in-fold examples, for which published comparisons temper expectations: supervised classifiers on embeddings beat zero-shot LLMs on classification at a fraction of the cost (*The Embedder's Dilemma*, 2026). The encoder and stacker experiments found overlapping predictions and the dataset has conflicting duplicate labels, so further gains on this pool are likely to be small; an independent cohort would be needed to confirm the gains of the selected trio. A model card for the submitted pipeline is in Appendix B.
+- **Uncertainty.** The standard deviation across simulated 298-paper splits is about 0.02. All three submissions share encoders and data, so combining them offers limited protection against a common error. Repeated Public observations are dependent and cannot establish generalization. Ranking grades depend on the eligible Private ranking under Rules §4.
+- **Next steps.** Evaluate all three procedures on an untouched cohort, fitting every supervised stage and selecting the cutoff inside the training partition. Include a grouped-title audit, new-author tests and separate results for CAV and LICS. Ask the researcher to re-rate borderline examples to distinguish unstable preferences from model error.
 
 ### 6.5 External Resources and Citations (Competition Rule 7)
+**Implementation sources.** We used [scikit-learn](https://scikit-learn.org/) for clustering, linear models and histogram boosting, [XGBoost](https://xgboost.readthedocs.io/) for regularized trees, and [PyTorch](https://pytorch.org/) with [Transformers](https://huggingface.co/docs/transformers/) to train the encoders. Package V2 also uses [LightGBM](https://lightgbm.readthedocs.io/), [CatBoost](https://catboost.ai/) and [mlxtend](https://rasbt.github.io/mlxtend/). See [uv.lock](uv.lock) and [train_all.sh](scripts/package_v2/train_all.sh) for the two environments.
+
 **Pretrained models in the final set and the baseline** (the caches of the fine-tuned encoders store their revision):
-- [`sentence-transformers/all-MiniLM-L6-v2`](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) and [`BAAI/bge-small-en-v1.5`](https://huggingface.co/BAAI/bge-small-en-v1.5) (Xiao et al., *C-Pack*, 2023; MIT): frozen title embeddings of every file; BGE-small is also fine-tuned in AVG3 and AVG5S (commit `5c38ec7`).
+- [`sentence-transformers/all-MiniLM-L6-v2`](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache-2.0) and [`BAAI/bge-small-en-v1.5`](https://huggingface.co/BAAI/bge-small-en-v1.5) (Xiao et al., *C-Pack*, 2023; MIT): frozen title embeddings of every file; BGE-small is also fine-tuned in AVG3 and AVG5S (commit `5c38ec7`).
 - [`intfloat/e5-large-v2`](https://huggingface.co/intfloat/e5-large-v2) (Wang et al., 2022; commit `f169b11`, MIT): frozen block of the final set.
 - [`BAAI/bge-base-en-v1.5`](https://huggingface.co/BAAI/bge-base-en-v1.5) (commit `a5beb1e`, MIT) and [`microsoft/deberta-v3-base`](https://huggingface.co/microsoft/deberta-v3-base) (He et al., ICLR 2023, [arXiv:2111.09543](https://arxiv.org/abs/2111.09543); revision `8ccc9b6`, MIT): fine-tuned in AVG3 and AVG5S.
 
@@ -512,18 +531,19 @@ Protocol of §5.1 on `id >= 713`. Δ columns are differences to the stated refer
 | TF-IDF (Level-1 block + k-NN) | 13 | `−0.0002 / −0.0002 / +0.0003` | `0.89 / 0.71 / 0.65` | `−0.0019` |
 | joint TF-IDF + embedding block | 2 | `+0.0012 / −0.0003 / −0.0007` | `0.62 / 0.79 / 0.89` | `−0.0003` |
 
-## Appendix B. Model Card (submitted pipeline v4)
+## Appendix B. Model card for the v4 reference and final variants
 
 This card describes v4, the report baseline. Each selected procedure adds the e5-large title block. AVG5S and Science share a five-encoder stack and use different screening scores (§5.2.6). Blend combines the percentile ranks of AVG3 and Package V2, which also uses external metadata (§5.2.5). Intended use and limits remain the same.
 
 | Item | Content |
 | :--- | :--- |
-| **Model** | Two-level stacking (§4.3): Level-1 ordinal `LogisticRegression` + `Ridge` on title TF-IDF, on MiniLM/BGE title embeddings and on both together; Level-2 `HistGradientBoosting`, `XGBoost` and a linear stacker on 68 meta-features; exclusion cutoff calibrated on the metric (`beta = 0.5`, keep `56%`, §4.4). CPU only, about 105 s per run on an Apple M1 Pro. |
-| **Intended use** | Ordering and trimming the reading queue of **this one reader** for new papers from the four venues of the test set (`kr`, `lpnmr`, `lics`, `cav`), using bibliographic metadata only (title, venue, year, authors, DOI). |
-| **Not intended for** | Other readers or other fields (the labels are one person's taste, §6.3); judging the quality or impact of a paper; dropping papers unseen — the queue misses about a quarter of the worthwhile papers (`R = 0.75`), mostly in `lics` and `cav`. |
+| **v4 model** | Two-level stacking (§4.3): Level-1 ordinal `LogisticRegression` + `Ridge` on title TF-IDF, on MiniLM/BGE title embeddings and on both together; Level-2 `HistGradientBoosting`, `XGBoost` and a linear stacker on 68 meta-features; exclusion cutoff calibrated on the metric (`beta = 0.5`, keep `56%`, §4.4). CPU only, about 105 s per run on an Apple M1 Pro. |
+| **Intended use** | Ordering and trimming this reader’s queue in KR, LPNMR, LICS and CAV. AVG5S and Science use competition metadata. Blend also uses external metadata through Package V2. |
+| **Final procedures** | AVG5S and Science use 85 features. Blend uses the 85-feature AVG3 branch and Package V2. See §4.5 for how priorities are produced, §5.3 for comparable errors and §5.5 for the exact files. |
+| **Limitations** | Ratings capture one researcher’s interests. They cannot establish scientific quality or relevance for other readers. All three methods miss worthwhile papers, mostly in LICS and CAV. |
 | **Training data** | `train.csv`: 2,494 papers rated 1–5 by one annotator, 2016–2026 (only ICLP and the most recent KR papers below `id = 713`); scored pool `id >= 713` (1,781 papers, `59.4%` worthwhile). Known label noise: two duplicated papers carry different labels (§2.1). |
-| **Evaluation** | 3×5 repeated CV on the pool (§5.1): metric `0.6046` (`Q = 0.508`, `R = 0.746`), simulated 298-paper splits `0.6186 ± 0.0209` (`0.6166` with the cutoff nested), end-to-end pseudo-test `0.6109 ± 0.0104`, `AUC(y>1) = 0.804`. Public leaderboard `0.600`–`0.669` for our uploads to 2026-12-03, each a single 298-paper draw. |
-| **Performance by group** | `AUC(y>1)` `0.90` (`lpnmr`), `0.85` (`kr`), `0.79` (`cav`), `0.72` (`lics`); `lics` and `cav` hold 249 of the 269 worthwhile papers that are excluded. A venue-specific cutoff or venue-specific models do not close the gap (§5.3). |
+| **v4 evaluation** | 3×5 repeated CV on the pool (§5.1): metric `0.6046` (`Q = 0.508`, `R = 0.746`), simulated 298-paper splits `0.6186 ± 0.0209` (`0.6166` with the cutoff nested), end-to-end pseudo-test `0.6109 ± 0.0104`, `AUC(y>1) = 0.804`. Public leaderboard `0.600`–`0.669` for our uploads to 2026-12-03, each a single 298-paper draw. |
+| **v4 by group** | `AUC(y>1)` `0.90` (`lpnmr`), `0.85` (`kr`), `0.79` (`cav`), `0.72` (`lics`); `lics` and `cav` hold 249 of the 269 worthwhile papers that are excluded. A venue-specific cutoff or venue-specific models do not close the gap (§5.3). |
 | **Considerations** | A personal-preference model built from public bibliographic records; the default pipeline sends nothing to external services (external metadata is used by the blend `59784272`, the deselected file `58546335` and the observation uploads `59131515`, `59478260`, `59750721` and `59835154`, §6.5). An exclusion error hides a paper from the reader, so the excluded list is worth a periodic skim. |
 | **Maintenance** | Refit when the reader rates new papers; re-check the keep ratio, which follows the worthwhile rate (§5.2.2), and the per-venue diagnostics (`scripts/subgroup_diagnostics.py`). The main environment is pinned in `uv.lock`. For byte-level reproduction on the reference machine, AVG5S and Science use two threads for OpenMP, OpenBLAS and Accelerate. Blend and v4 use the defaults (README §3–4). |
 

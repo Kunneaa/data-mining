@@ -3,7 +3,7 @@
 Reproducible Data Mining pipeline for the private Kaggle competition **Assignment Data Mining - 261**: give each of 596 new papers a reading `priority` for one researcher, where `0` means "do not read". It combines the four approaches taught in the course (association rules, clustering, classification, regression) in a two-level stack. The technical report is [`REPORT.md`](REPORT.md).
 
 ```bash
-uv sync
+uv sync --locked
 mkdir -p data/raw
 # put train.csv, Test_fixed.csv and Submission.csv from the competition Data tab into data/raw/
 out=$(mktemp -d)
@@ -45,16 +45,16 @@ Commit `86bc65b` preserves the previous standalone F and AVG3 submissions and th
 
 ## 2. Input data
 
-| File (competition **Data** tab → `data/raw/`) | Content | `sha256` |
+| File in `data/raw/` | Content | `sha256` |
 |---|---|---|
 | `train.csv` | 2,494 labelled papers | `d591c126e1a7554895a72749f04ea95be199526d1b05ebe42803783d8be4822a` |
-| `Test.csv` | 596 papers | `61d655b2512d8bd27ec593e8a149e172e0e3283e618e1ea0b5840e5f717399d6` |
+| `Test.csv` | legacy input, replaced by `Test_fixed.csv` | `61d655b2512d8bd27ec593e8a149e172e0e3283e618e1ea0b5840e5f717399d6` |
 | `Test_fixed.csv` | the same 596 papers, replaces `Test.csv` on Kaggle since 2026-12-04 | `6114a9cad2c614daaadbcc857008266d290ce10450ac352f12aa8641e05d0c6c` |
-| `Submission.csv` | sample file, 596 ids | `28bd7d7fc802301f599d3b4066379f1ba3d4f97b2089b2f9bbac2fe63fc4fae6` |
+| `Submission.csv` | official template, 596 IDs | `88a1d0ff0b3b00b8a380fe87d1b353e6cdf2045ef06a571c1149e2ffb8e38816` |
 
-- The competition is private (data licence CC BY-NC-SA 4.0), so the files are not redistributed here.
+- Download `train.csv`, `Test_fixed.csv` and `Submission.csv` from the [competition Data tab](https://www.kaggle.com/competitions/assignment-data-mining-261/data) using an authorized account. The private competition files are excluded from Git.
 - Either test file works; `Test.csv` is used when both are present. The original `Test.csv`, with which our submitted files were made, does not quote fields that contain commas, and `parse_broken_test_csv` rebuilds its 596 rows. `Test_fixed.csv` corrects the quoting and decodes the HTML entities of 15 titles. The pipeline already did both, so both produce the same cleaned test rows.
-- Only the `id` order of `Submission.csv` is used. Our copy was re-created from the `Test.csv` ids, because an early version of the pipeline overwrote it; the official download works as well.
+- Only the `id` order of `Submission.csv` is used. The historical template was rebuilt after an early run overwrote the sample (SHA-256 `28bd7d7fc802301f599d3b4066379f1ba3d4f97b2089b2f9bbac2fe63fc4fae6`). Its 596 IDs match the official template in order. Use the official file for a fresh checkout.
 - External data: only the `blend-avg3-pkgv2` configuration uses any, through the committed predictions of Package V2 (§7). The pretrained encoders are listed in §7.
 
 ## 3. Environment
@@ -66,7 +66,7 @@ Commit `86bc65b` preserves the previous standalone F and AVG3 submissions and th
 
 ## 4. Reproduce the three final submissions
 
-All three selected files use seed 42. Run the quick start above from the repository root. The runner starts each pipeline in a separate temporary copy, excludes `reports/` and local settings, and saves each new CSV in `$out`. It prints `KHOP` when the hashes and validation summaries match and exits with an error for any mismatch. Omit the three names to include the v4 report baseline.
+All three selected files use seed 42. Run the quick start above from the repository root. The runner starts each pipeline in a separate temporary copy, excludes `reports/` and local settings, and saves each new CSV in `$out`. It prints `KHOP` when the CSV, diagnostic tables, plots and logged summaries match. A `LECH` result triggers a nonzero exit. Compare the CSVs below separately to distinguish a numerical difference in the ranking from a rendering difference in a plot. Omit the three names to include the v4 report baseline.
 
 | Final | Configuration in `configs/` | Kaggle ID | Kept | Public | Expected SHA-256 of the CSV |
 |---|---|---:|---:|---:|---|
@@ -125,7 +125,7 @@ Other model keys are `bge_base`, `specter2` and `scibert`. For DeBERTa use `--mo
 
 ## 5. Validation and expected results
 
-- **Protocol.** 3×5 repeated stratified cross-validation (by `venue + Label`, seed 42) over the 2,494 training papers. Papers with `id < 713` never appear in the test range; they are trained with weight 0.7 and not scored. Every metric uses the 1,781 papers with `id >= 713`.
+- **Protocol.** 3×5 repeated stratified cross-validation (by `venue + Label`, seed 42) over the 2,494 training papers. Papers with `id < 713` never appear in the test range; they are trained with weight 0.7 and not scored. The primary scoring pool contains 1,781 papers with `id >= 713`. Package V2 uses its own five folds grouped by normalized title. Its cached predictions are aligned by ID before scoring on the same pool.
 - **Cutoff.** `beta ∈ {0, 0.25, 0.5}` and `keep ∈ {0.50..0.64}` maximise the mean score over 200 simulated 298-paper splits. Nesting this search in 5 outer folds gives `0.6032` against `0.6046`.
 - **Reading the numbers.** The pool was used throughout development, and Level-2 sees an indirect dependency on evaluation-fold labels, so these are screening estimates (REPORT §5.1). Strict outer holdouts are in REPORT §5.1 and Appendices C–D.
 
@@ -139,6 +139,14 @@ Other model keys are `bge_base`, `specter2` and `scibert`. For DeBERTa use `--mo
 | Final ensemble, no cutoff | 0.5324 | 0.3628 | 1.0000 | 0.5563 ± 0.0193 | 0.8039 |
 | **Final ensemble, calibrated** | **0.6046** | 0.5084 | 0.7457 | **0.6186 ± 0.0209** | **0.8039** |
 
+The three seed-42 runs also report scores on the same 1,781 labelled papers. In the single-run logs (§4) check `Full Val Score` for AVG5S, `Science OOF` for Science and `Partner blend OOF [blend]` for Blend. The last two apply the final selection step **after** the base model's diagnostics.
+
+| Final method | Full pool score | Relevance Q | Coverage R | 200 simulated splits |
+|---|---:|---:|---:|---:|
+| AVG5S | 0.6196 | 0.5104 | 0.7883 | 0.6349 ± 0.0205 |
+| Science | 0.6164 | 0.5088 | 0.7817 | 0.6317 ± 0.0204 |
+| Blend | 0.6185 | 0.5211 | 0.7609 | 0.6331 ± 0.0206 |
+
 The following estimates use **500 paired draws** of 298 papers after applying each method to the full validation pool. They describe individual methods. REPORT §5.2.6 compares sets of three on batches of 596 papers. The Package V2 branch uses fixed pool priorities, while the other branches of the selected trio apply their cutoffs within each batch.
 
 | Final method | Seed 42 | Seed 43 | Seed 44 | Mean |
@@ -149,7 +157,7 @@ The following estimates use **500 paired draws** of 298 papers after applying ea
 
 Only seed 42 is packaged. Seeds 43 and 44 check sensitivity to the fold split. The pipeline log uses 200 draws.
 
-To regenerate the analysis tables of REPORT §5 (`PYTHONHASHSEED=0` removes differences of about `1e-9` between runs):
+To regenerate the v4 analysis tables of REPORT §5 (`PYTHONHASHSEED=0` removes differences of about `1e-9` between runs):
 
 ```bash
 PYTHONHASHSEED=0 PAPER_PRIORITY_ANALYSIS=1 uv run paper_priority
@@ -165,8 +173,8 @@ Run Python scripts from the repository root with `uv run python scripts/<name>.p
 |---|---|
 | `build_dm_tables.py` | itemset rules and title-only topic clusters (tables and Figure 5) |
 | `subgroup_diagnostics.py` | error tables by venue, rating and title length |
-| `pseudo_test.py` | whole pipeline on a hidden quarter of the pool |
-| `outer_validation.py` | strict holdout of 596 papers |
+| `pseudo_test.py` | v4 on a hidden quarter of the pool (§5.2.4 of REPORT) |
+| `outer_validation.py` | historical 596-paper holdout for a single block with holdout-specific caches (REPORT Appendices C–D) |
 | `build_ft_title_oof.py`, `check_ft_title_oof.py`, `average_ft_caches.py` | fine-tuned-encoder caches, their label-leak check, and their mean |
 | `build_partner_cache.py` | turns the predictions of `package_v2/` into `artifacts/pkg_v2_preds.npz` |
 | `package_v2/train_all.sh` | trains the 27 models of Package V2 from the raw data (§7) |
