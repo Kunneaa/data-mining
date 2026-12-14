@@ -10,6 +10,8 @@ From 2026-11-29 to 2026-12-08, the remaining daily quota was used for files that
 
 **AVG5S trials, 2026-12-14 (GMT+7).** Before uploading, the team compared F + AVG5S + the original Blend against F + AVG3 + that same Blend. Replacing the standalone AVG3 increased the mean best-of-three score at all three seeds (42, 43, 44) in both simulations. The mean gains were 0.00122 at the natural label mix and 0.00158 at 65% worthwhile papers. The original corrected significance threshold was not met. The team uploaded seeds 42 and 43 separately. Both downloaded CSVs matched the originals byte for byte.
 
+**Three further trials, 2026-12-14 (GMT+7).** Each candidate replaced F separately alongside AVG5S and the original Blend. All three increased the simulated mean best-of-three score at seeds 42, 43 and 44 in both scenarios. None outscored standalone AVG5S on average when evaluated individually. The team fixed the order before submitting the three seed 42 files. All three downloads matched their originals byte for byte. These trials left the Final selection unchanged.
+
 | Uploaded | File | Variant | Kaggle ID | Public | SHA-256 |
 |---|---|---|---:|---:|---|
 | 2026-11-29 | `2026-11-29-k3-s42.csv` | K3 seed 42, F + Qwen | 59088212 | 0.66136 | `181edb123701f5bc51c2b94f3c724bb8df36bf3d1a25c7a3f9235f355e445703` |
@@ -42,3 +44,6 @@ From 2026-11-29 to 2026-12-08, the remaining daily quota was used for files that
 | 2026-12-12 | `blend-avg3-pkgv2.csv` | Mean of the ranks of AVG3 and of a teammate's second pipeline (not screened before upload; the version with retrained models, `59784272`, is in the final set, REPORT §5.2.5) | 59750721 | 0.67257 | `d3d1a426e10d43a8fc7288f55485ef16fa50f32813f84c9caef1b245547cf75b` |
 | 2026-12-14 | `2026-12-14-avg5s-s42.csv` | AVG5S, seed 42, AVG3 extended with SPECTER2 and SciBERT as a standalone model | 59823361 | 0.67189 | `eaaf1291d0d932b8b16c4434c7aa9d4aeb47fed534bab4deca9ff9885f1f1985` |
 | 2026-12-14 | `2026-12-14-avg5s-s43.csv` | AVG5S, seed 43, same five encoders and protocol as seed 42 | 59823561 | 0.67070 | `2faebb8885a453f1e6afd5bec06d505b12df5ef3fc7041e493c4e06dc7951e23` |
+| 2026-12-14 | `2026-12-14-avg5s-science-s42.csv` | AVG5S Science, seed 42, increased weight for SPECTER2 and SciBERT in screening | 59835117 | 0.67384 | `155309ab45f42cda07daf74927df0faf47a521388d8e36a84a869b42bdc7ec6e` |
+| 2026-12-14 | `2026-12-14-avg5s-pkg-precut-s42.csv` | AVG5S and Package V2, seed 42, equal weights for each output before the cutoff | 59835154 | 0.67619 | `2c65a7d42e29a24e2a0c49f5091c7cd7869178626650be61b6d3b57b2bbb655b` |
+| 2026-12-14 | `2026-12-14-avg5s-keep064-s42.csv` | AVG5S Keep64, seed 42, keep 64% of papers | 59835181 | 0.66949 | `54f055ee72d1aaec63fa327e4dda225ede546266f3ff5049feb2135ebd15cc80` |
