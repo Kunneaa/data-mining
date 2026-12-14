@@ -15,9 +15,9 @@ from .embeddings import _save_new_embedding_cache, encode_bert_safetensors, reso
 
 log = get_logger(__name__)
 
-# khoá -> (thư mục snapshot trong HF hub, pooling, tiền tố văn bản, có thêm "VENUE: " hay không)
-EXTRA_TITLE_ENCODERS: dict[str, tuple[str, str, str, bool]] = {
-    "e5_large_t": ("models--intfloat--e5-large-v2", "mean", "query: ", False),
+# khoá -> (thư mục snapshot trong HF hub, pooling, tiền tố tiêu đề)
+EXTRA_TITLE_ENCODERS: dict[str, tuple[str, str, str]] = {
+    "e5_large_t": ("models--intfloat--e5-large-v2", "mean", "query: "),
 }
 
 
@@ -33,7 +33,7 @@ def encode_texts(
 
 def load_or_compute_extra_title_embeddings(full: pd.DataFrame, key: str) -> np.ndarray:
     """Embedding tiêu đề của encoder bổ sung `key`; cache float16 ở artifacts/title_emb_<key>.npz."""
-    repo_dir, pool, prefix, with_venue = EXTRA_TITLE_ENCODERS[key]
+    repo_dir, pool, prefix = EXTRA_TITLE_ENCODERS[key]
     cache_path = Path(ARTIFACTS_DIR) / f"title_emb_{key}.npz"
     cache_exists = cache_path.exists()
     if cache_exists:
@@ -44,8 +44,7 @@ def load_or_compute_extra_title_embeddings(full: pd.DataFrame, key: str) -> np.n
             "Embedding cache %s does not match the current ids; recomputing without changing it.",
             cache_path,
         )
-    venue = full["venue"].str.upper() + ": " if with_venue else ""
-    emb = encode_texts((prefix + venue + full["clean_title"]).tolist(), repo_dir, pool)
+    emb = encode_texts((prefix + full["clean_title"]).tolist(), repo_dir, pool)
     if emb is None:
         log.warning(
             "No usable cache %s and no snapshot %s under %s: %s embeddings are set to 0, "

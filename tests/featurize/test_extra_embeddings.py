@@ -18,12 +18,12 @@ def sandbox(tmp_path, monkeypatch, write_tiny_bert):
     monkeypatch.setattr(extra_embeddings, "HF_HUB_DIR", str(hub))
     monkeypatch.setattr(extra_embeddings, "ARTIFACTS_DIR", str(tmp_path))
     monkeypatch.setitem(
-        extra_embeddings.EXTRA_TITLE_ENCODERS, "tiny", ("models--x--tiny", "mean", "", False)
+        extra_embeddings.EXTRA_TITLE_ENCODERS, "tiny", ("models--x--tiny", "mean", "")
     )
     return tmp_path
 
 
-FULL = pd.DataFrame({"id": [1, 2], "venue": ["kr", "kr"], "clean_title": ["Gödel a", "Godel A"]})
+FULL = pd.DataFrame({"id": [1, 2], "clean_title": ["Gödel a", "Godel A"]})
 
 
 def test_title_encoder_strips_accents_and_caches(sandbox) -> None:
