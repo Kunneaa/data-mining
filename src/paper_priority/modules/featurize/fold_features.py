@@ -137,33 +137,23 @@ def _smoothed_group(f: _Fold, col: str, m: float) -> np.ndarray:
 
 def _rule_features(f: _Fold, x_trans: csr_matrix) -> np.ndarray:
     """Trụ cột 1 (4 cột): confidence luật 1-item làm trơn Bayes, lấy TB qua item của bài."""
-    prior_g, prior_h, prior_n, prior_w = f.prior_g, f.prior_h, f.prior_n, f.prior_w
-    x_tr_ref = x_trans[f.ref_idx]
-    item_cnt = np.asarray(x_tr_ref.sum(axis=0)).ravel()
-    item_sw = np.asarray(x_tr_ref.T @ f.worths[f.ref_idx]).ravel()
-    item_sh = np.asarray(x_tr_ref.T @ f.highs[f.ref_idx]).ravel()
-    item_sn = np.asarray(x_tr_ref.T @ f.negs[f.ref_idx]).ravel()
-    item_sg = np.asarray(x_tr_ref.T @ f.gains[f.ref_idx]).ravel()
+    ref = x_trans[f.ref_idx]
+    support = np.asarray(ref.sum(axis=0)).ravel()
+    valid = (support >= 6) & (support <= 0.4 * len(f.ref_idx))
+    prior_weight = 8.0
 
-    m_rule = 8.0
-    valid_mask = (item_cnt >= 6) & (item_cnt <= 0.4 * len(f.ref_idx))
-    conf_w = np.where(valid_mask, (item_sw + m_rule * prior_w) / (item_cnt + m_rule), prior_w)
-    conf_h = np.where(valid_mask, (item_sh + m_rule * prior_h) / (item_cnt + m_rule), prior_h)
-    conf_n = np.where(valid_mask, (item_sn + m_rule * prior_n) / (item_cnt + m_rule), prior_n)
-    mean_g_r = np.where(valid_mask, (item_sg + m_rule * prior_g) / (item_cnt + m_rule), prior_g)
+    def smoothed(target: np.ndarray, prior: float) -> np.ndarray:
+        total = np.asarray(ref.T @ target[f.ref_idx]).ravel()
+        return np.where(valid, (total + prior_weight * prior) / (support + prior_weight), prior)
 
-    score_pos = np.maximum(0.0, conf_w - prior_w) * valid_mask
-    score_high = np.maximum(0.0, conf_h - prior_h) * valid_mask
-    score_neg = np.maximum(0.0, conf_n - prior_n) * valid_mask
+    # Ba luật lấy phần vượt prior. Cột gain giữ nguyên trung bình đã làm trơn.
+    rules = ((f.worths, f.prior_w), (f.highs, f.prior_h), (f.negs, f.prior_n))
+    scores = [np.maximum(0.0, smoothed(target, prior) - prior) for target, prior in rules]
+    scores.append(smoothed(f.gains, f.prior_g))
 
-    x_tr_ev = x_trans[f.eval_idx]
-    row_cnt = np.maximum(1.0, np.asarray(x_tr_ev.sum(axis=1)).ravel())
-    return np.column_stack(
-        [
-            np.asarray(x_tr_ev @ score).ravel() / row_cnt
-            for score in (score_pos, score_high, score_neg, mean_g_r)
-        ]
-    )
+    rows = x_trans[f.eval_idx]
+    row_cnt = np.maximum(1.0, np.asarray(rows.sum(axis=1)).ravel())
+    return np.column_stack([np.asarray(rows @ score).ravel() / row_cnt for score in scores])
 
 
 def _cluster_features(f: _Fold) -> np.ndarray:
