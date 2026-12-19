@@ -2,6 +2,8 @@
 
 Reproducible Data Mining pipeline for the private Kaggle competition **Assignment Data Mining - 261**: give each of 596 new papers a reading `priority` for one researcher, where `0` means "do not read". It combines the four approaches taught in the course (association rules, clustering, classification, regression) in a two-level stack. The technical report is [`REPORT.md`](REPORT.md).
 
+**Final result.** Team *để em cố nha sếp* ranked **9th of 28 teams** on the [Private leaderboard](https://www.kaggle.com/competitions/assignment-data-mining-261/leaderboard). Science scored **0.64747**, the highest Private score of our three selected files. Section 4 lists the scores and checksums. [Report §5.5](REPORT.md#55-submission-record) explains how the result compares with local validation.
+
 ```bash
 uv sync --locked
 mkdir -p data/raw
@@ -68,13 +70,13 @@ Commit `86bc65b` preserves the previous standalone F and AVG3 submissions and th
 
 All three selected files use seed 42. Run the quick start above from the repository root. The runner starts each pipeline in a separate temporary copy, excludes `reports/` and local settings, and saves each new CSV in `$out`. It prints `KHOP` when the CSV, diagnostic tables, plots and logged summaries match. A `LECH` result triggers a nonzero exit. Compare the CSVs below separately to distinguish a numerical difference in the ranking from a rendering difference in a plot. Omit the three names to include the v4 report baseline.
 
-| Final | Configuration in `configs/` | Kaggle ID | Kept | Public | Expected SHA-256 of the CSV |
-|---|---|---:|---:|---:|---|
-| AVG5S | [e5-avg5s.env](configs/e5-avg5s.env) | `59823361` | 346 | 0.67189 | `eaaf1291d0d932b8b16c4434c7aa9d4aeb47fed534bab4deca9ff9885f1f1985` |
-| Science | [e5-avg5s-science.env](configs/e5-avg5s-science.env) | `59835117` | 346 | 0.67384 | `155309ab45f42cda07daf74927df0faf47a521388d8e36a84a869b42bdc7ec6e` |
-| Blend | [blend-avg3-pkgv2.env](configs/blend-avg3-pkgv2.env) | `59784272` | 340 | 0.67286 | `2a7def3d636bdbc31b2dd75cd2040012acbf8552e3c712a474b91a766edce9d6` |
+| Final | Configuration in `configs/` | Kaggle ID | Kept | Public | Private | Expected SHA-256 of the CSV |
+|---|---|---:|---:|---:|---:|---|
+| AVG5S | [e5-avg5s.env](configs/e5-avg5s.env) | `59823361` | 346 | 0.67189 | 0.64451 | `eaaf1291d0d932b8b16c4434c7aa9d4aeb47fed534bab4deca9ff9885f1f1985` |
+| Science | [e5-avg5s-science.env](configs/e5-avg5s-science.env) | `59835117` | 346 | 0.67384 | 0.64747 | `155309ab45f42cda07daf74927df0faf47a521388d8e36a84a869b42bdc7ec6e` |
+| Blend | [blend-avg3-pkgv2.env](configs/blend-avg3-pkgv2.env) | `59784272` | 340 | 0.67286 | 0.64143 | `2a7def3d636bdbc31b2dd75cd2040012acbf8552e3c712a474b91a766edce9d6` |
 
-To compare the new files byte for byte with the Kaggle downloads, run these commands in the same shell. A successful `cmp` prints nothing.
+On 19 December 2026 we downloaded the three [selected submissions](https://www.kaggle.com/competitions/assignment-data-mining-261/submissions) again. Each matched the archived CSV and the output reproduced from the frozen caches. To check your own run, use the same shell. A successful `cmp` prints nothing.
 
 ```bash
 cmp "$out/submission.verify.avg5s.csv" reports/submissions/2026-12-14-avg5s-s42.csv

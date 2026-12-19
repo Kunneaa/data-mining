@@ -24,10 +24,14 @@ The team reports that the lecturer approved the exchange of solutions before the
 
 **Final selection on 2026-12-14** — AVG5S (`59823361`), Science (`59835117`) and Blend (`59784272`), all at seed 42. See §5.2.6 for the decision and §5.5 for the files.
 
+**Final result, verified on 19 December 2026.** Science (`59835117`) scored **0.64747** on the [Private leaderboard](https://www.kaggle.com/competitions/assignment-data-mining-261/leaderboard). Kaggle reports **rank 9 of 28 teams** for team `17387203`.
+
 ## Executive Summary
-A researcher needs a manageable reading list from 596 papers. For each paper we estimate the probability of a rating above 1 and the expected gain. The v4 reference averages both estimates to screen papers, then orders the selected papers by predicted gain. The final methods vary the screening rule or combine two ranked lists (§4.5). Ranking every paper with our v4 model scores `0.5324`. Filtering the same ranking raises the score to `0.6046`, at the cost of missing 269 worthwhile papers.
+A researcher needs a manageable reading list from 596 papers. For each paper we estimate the probability of a rating above 1 and the expected gain. The v4 reference averages both estimates to screen papers, then orders the selected papers by predicted gain. The final methods vary the screening rule or combine two ranked lists (§4.5). On the 1,781 labelled evaluation papers, ranking every paper with our v4 model scores `0.5324`. Filtering the same ranking raises the score to `0.6046`, at the cost of missing 269 worthwhile papers.
 
 AVG5S reduces those misses to 224. Science changes the screening rule while preserving AVG5S order. Blend combines the ranks of the three-encoder model and Package V2. The resulting lists contain 346, 346 and 340 papers. In paired simulations, the selected trio improves the expected best score over the preceding trio by `0.001982` at the observed training mix and `0.002133` under a 65% worthwhile scenario. That difference is small relative to the variation across 298-paper samples. Repeated use of the same labels and indirect dependencies in stacking limit what this comparison can establish (§5).
+
+Science led the three selected files on the 298-paper Private split. It scored 0.00296 above AVG5S and 0.00604 above Blend. AVG5S had led on the local evaluation pool. This reversal matters because the two methods differ only in which papers they retain.
 
 ---
 
@@ -310,7 +314,7 @@ Mean gain of the selected trio over the 13 December set, calculated before round
 
 Of 12,000 paired draws, 6,224 improved, 3,886 tied and 1,890 declined. The keep-0.64 alternative did better in the 65% scenario. The selected set had the highest mean at the natural rate, our primary assumption (Insight 5). Repeated draws and seeds reuse the same 1,781 labels and share the Level-2 dependencies of §5.1. These results provide no independent holdout confirmation.
 
-**Scope.** We checked 139 valid CSVs from 140 team attempts. One attempt failed. Compatible out-of-fold data covered 20 uploads representing 15 methods, including approximations of earlier rules. We compared the 455 possible trios as a sensitivity check. None beat the proposed set in all six comparisons. Six other uploads had only individual estimates and 113 lacked comparable predictions. Their CSVs support overlap checks only.
+**Scope before the Private results.** We checked 139 valid CSVs from 140 team attempts. One attempt failed. Compatible out-of-fold data covered 20 uploads representing 15 methods, including approximations of earlier rules. We compared the 455 possible trios as a sensitivity check. None beat the proposed set in all six comparisons. Six other uploads had only individual estimates and 113 lacked comparable predictions. Their CSVs support overlap checks only.
 
 **Reproduction.** README §4 reproduces the selected CSVs from frozen caches. Science and AVG5S share the same stack diagnostics, with the Science score logged separately. The three-seed comparison used local experiment archives. The packaged seed-42 files suffice to verify the submissions, while repeating the selection study requires the archived predictions for the other seeds and methods.
 
@@ -398,13 +402,21 @@ The boundary between ratings 1 and 2 accounts for `0.093` of the `0.119` that pe
 ### 5.5 Submission Record
 The three selected CSVs are preserved in `reports/submissions/`. README §4 lists their configurations, expected SHA-256 hashes and commands. The default run still reproduces v4 for the report. Commit `86bc65b` retains the standalone F and AVG3 files. The tag `archive/full-experiments` preserves v4 and earlier configurations.
 
-| File | Kaggle submission · date | Public | Status |
-| :--- | :--- | :---: | :--- |
-| `2026-12-14-avg5s-s42.csv` (AVG5S, 346 recommended) | `59823361` · 2026-12-14 | `0.67189` | **final set** |
-| `2026-12-14-avg5s-science-s42.csv` (Science, 346) | `59835117` · 2026-12-14 | `0.67384` | **final set** |
-| `2026-12-13-blend-avg3-pkgv2-s42.csv` (blend of AVG3 and Package V2; 340 recommended) | `59784272` · 2026-12-13 | `0.67286` | **final set** |
+We selected these three files on 14 December, before the Private results were available. We verified their [Kaggle submission records](https://www.kaggle.com/competitions/assignment-data-mining-261/submissions) on 19 December. The last column subtracts Public from Private. Each split contains 298 papers.
 
-We verified all three downloads against the tracked files by byte comparison. Each contains exactly the 596 official IDs in template order, with a unique positive priority in [1, 10] for every recommended paper and zero for all others. The [trial log](docs/public-observations.md) records other uploads. Section 5.2.2 tracks earlier selections. The trial combining AVG5S and Package V2 before screening scored 0.67619 on Public. We retained the trio assessed in §5.2.6.
+| File | Kaggle ID | Kept | Public | Private | Change |
+|---|---:|---:|---:|---:|---:|
+| [AVG5S](reports/submissions/2026-12-14-avg5s-s42.csv) | `59823361` | 346 | 0.67189 | 0.64451 | -0.02738 |
+| [Science](reports/submissions/2026-12-14-avg5s-science-s42.csv) | `59835117` | 346 | 0.67384 | 0.64747 | -0.02637 |
+| [Blend](reports/submissions/2026-12-13-blend-avg3-pkgv2-s42.csv) | `59784272` | 340 | 0.67286 | 0.64143 | -0.03143 |
+
+**What determined the result.** Kaggle uses the highest Private score among the selected files. Science earned the team 0.64747 and ninth place. The three Private scores were 0.02637 to 0.03143 lower than their Public counterparts. The files stayed fixed while the papers used for scoring changed. Aggregate scores alone cannot tell us whether the difference came from relevance, coverage or a change in the mix of papers.
+
+**Why the order changed.** Science scored 0.6164 on the labelled pool, behind AVG5S (0.6196) and Blend (0.6185). On the test set, Science and AVG5S retained 331 papers in common, with identical top 50 lists and 15 distinct papers each. Both use the same gain model to order the papers they retain. Science changed the inclusion rule at the cutoff. Its Private advantage is evidence for that choice on this split. The comparison cannot establish a consistent advantage on new collections.
+
+**Retrospective check.** The highest Public score in the [trial log](docs/public-observations.md) came from combining AVG5S and Package V2 before screening (`59835154`). It fell from 0.67619 on Public to 0.63861 on Private. Two other team uploads outside the final selection exceeded Science on Private. Submission `59245259` scored 0.65272 and `59243365` scored 0.64919. These scores became visible after selection. Neither counted toward the team result. The simulation in §5.2.6 covered a subset of the team's uploads, so it could not establish the best trio across all 139 valid files.
+
+**File integrity.** Each of the three fresh downloads matched its tracked CSV and previously reproduced output byte for byte. Each file contains all 596 official IDs in template order. Recommended papers have distinct positive priorities in [1, 10]. The remaining rows have priority zero.
 
 ---
 
@@ -412,11 +424,11 @@ We verified all three downloads against the tracked files by byte comparison. Ea
 
 ### 6.1 What the Evidence Supports
 
-The largest change in the original pipeline comes from screening. On the labelled pool, ordering all papers improves the score by 0.0407 over recommending everything in ID order. Exclusion adds a further 0.0722. Title and venue features have stronger standalone predictive value than the abstract blocks we tested. Only the fine-tuned BGE-small extension met the stricter replication requirement with a large gain (§5.2.1). The selected trio met a later, weaker decision rule. Neither the paired simulations nor the Public results establish superiority on unseen labels.
+The largest change in the original pipeline comes from screening. On the labelled pool, ordering all papers improves the score by 0.0407 over recommending everything in ID order. Exclusion adds a further 0.0722. Title and venue features have stronger standalone predictive value than the abstract blocks we tested. Only the fine-tuned BGE-small extension met the stricter replication requirement with a large gain (§5.2.1). The selected trio met a later, weaker decision rule. Science produced the best official score among the three selected files. Its 0.00296 lead over AVG5S on Private is small relative to the variation seen across simulated splits. One split cannot establish how frequently Science would win on a new batch of papers.
 
 ### 6.2 Connection to the Reading Need
 
-The selected lists spare the reader 250–256 of 596 papers. AVG5S recovered the most worthwhile papers during local evaluation. Blend offered the highest average discounted gain. Science tested a different boundary on the same ordered list. Given the missed CAV and LICS papers, a practical interface should allow the reader to skim excluded items and restore papers of interest.
+The selected lists spare the reader 250–256 of 596 papers. AVG5S recovered the most worthwhile papers during local evaluation. Blend offered the highest average discounted gain. Science changed the inclusion boundary while preserving the order of shared papers. Given the missed CAV and LICS papers, a practical interface should allow the reader to skim excluded items and restore papers of interest.
 
 ### 6.3 What May Generalize, and What Is Specific
 - **Likely to generalize:** separating an exclusion score from an ordering score and calibrating the cutoff on the metric itself (any metric that trades relevance against coverage); label-flip tests for individual features and the full stack; a pseudo-test for changes that only touch test rows; choosing final submissions by the simulated expected maximum instead of the Public board.
