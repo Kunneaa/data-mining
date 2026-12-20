@@ -4,7 +4,7 @@
 # Dùng:  bash tests/golden/run_goldens.sh <repo> <thư mục ghi kết quả> <nhãn> [cấu hình ...]
 #   cấu hình: default avg5s science blend (bỏ trống = cả 4); default là v4.
 #   <repo> phải có .venv (uv sync). default chạy không có --config, ba bản nộp đọc <repo>/configs/*.env.
-#   Dữ liệu Kaggle: GOLDEN_RAW=<thư mục 3 file CSV> (bản đóng băng ~/Backups/data-mining/golden-raw,
+#   Dữ liệu Kaggle: GOLDEN_RAW=<thư mục 3 file CSV> (bản đóng băng ~/Kunne/Inputs/data-mining/golden-raw,
 #   khai [golden] external); bỏ trống → <repo>/data/raw/.
 # Tuần tự chứ không song song: các file có khối e5 nhạy với số luồng BLAS và tải máy.
 # Kết quả gồm golden.<nhãn>.<cấu hình>.txt, submission.<nhãn>.<cấu hình>.csv và golden.<nhãn>.summary.txt.

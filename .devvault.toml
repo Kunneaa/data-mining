@@ -32,10 +32,10 @@ deny_paths = [".env", "data/raw/**"]
 # tests/golden/golden.ref.*.txt, in KHOP/LECH và lưu CSV mới trong thư mục kết quả ngoài repo.
 [golden]
 run = [
-  "GOLDEN_RAW=$HOME/Backups/data-mining/golden-raw bash tests/golden/run_goldens.sh . \"${TMPDIR:-/tmp}/data-mining-golden\" check",
+  "GOLDEN_RAW=$HOME/Kunne/Inputs/data-mining/golden-raw bash tests/golden/run_goldens.sh . \"${TMPDIR:-/tmp}/data-mining-golden\" check",
 ]
 ci = false                         # input là dữ liệu Kaggle thô (không vào git, Rules) + cache artifacts/
-external = { "~/Backups/data-mining/golden-raw" = "input golden đóng băng: 3 file CSV Kaggle (train, Test, Submission mẫu; sha256 ở README §2) — dữ liệu cuộc thi không phân phối lại, không vào repo (ADR-0003)" }
+external = { "~/Kunne/Inputs/data-mining/golden-raw" = "input golden đóng băng: 3 file CSV Kaggle (train, Test, Submission mẫu; sha256 ở README §2) — dữ liệu cuộc thi không phân phối lại, không vào repo (ADR-0003)" }
 
 [check_structure]
 

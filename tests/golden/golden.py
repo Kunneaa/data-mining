@@ -3,7 +3,7 @@
 Dùng:  python3 -I tests/golden/golden.py <repo> [--python <trình thông dịch>]
        [--raw <thư mục CSV Kaggle>] [--config <configs/<tên>.env>]
 - `--raw`: bản đóng băng 3 file Kaggle thay cho `<repo>/data/raw` (mặc định của `[golden] run`:
-  ~/Backups/data-mining/golden-raw, khai ở `[golden] external` của .devvault.toml).
+  ~/Kunne/Inputs/data-mining/golden-raw, khai ở `[golden] external` của .devvault.toml).
 - Chạy trong thư mục tạm (không ghi vào repo); data + cache embedding được copy theo.
 - Bỏ qua .env cục bộ và biến PAPER_PRIORITY_* của phiên gọi. Chỉ đọc cấu hình nộp đã chọn.
 - Chỉ in thứ tất định: sha256 từng sản phẩm + vài số đo trích từ log (định dạng print/log đều khớp).
